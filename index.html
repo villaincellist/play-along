@@ -45,7 +45,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--G);outline-offset:2
 .grid.small .tile span{display:none}
 .note{color:var(--soft);font-size:14px;margin-top:30px}
 /* ---------- player ---------- */
-#player{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#player{position:fixed;inset:0;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .bar{display:flex;align-items:center;gap:8px;padding:6px 10px;min-height:64px}
 .ttl{flex:1;overflow:hidden}
 .ttl h1{font-size:clamp(18px,2.6vw,28px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -57,6 +57,14 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--G);outline-offset:2
 .seg button{height:36px;padding:0 10px;border-radius:9px;font-weight:700;font-size:14px;color:var(--soft);white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .btn[aria-pressed=true].mute{background:var(--ink);color:var(--bg)}
+.vbar{display:flex;align-items:center;gap:6px;padding:0 10px 6px;flex-wrap:wrap}
+.vbar .btn{height:38px;min-width:40px;font-size:14px;padding:0 9px}.vbar .btn svg{width:19px;height:19px}
+.vbar .btn:disabled{opacity:.4}.vlab{font-weight:800;font-size:14px;color:var(--soft);margin-right:2px}
+.vbar .vrec{border-color:#d33}.vbar .vrec.on{background:#d33;color:#fff}.vbar .on#vListen{background:var(--ink);color:var(--bg)}
+.vsep{width:1px;height:24px;background:var(--line);margin:0 2px}
+@media (max-width:760px){.vbar .hide-m{display:none}}
+@media (max-width:560px){.vbar{gap:4px;flex-wrap:nowrap}.vbar .vsep{display:none}.vbar .btn{min-width:38px;padding:0 7px}}
+@media (max-height:430px){.vbar{padding:0 8px 3px}.vbar .btn{height:34px}}
 #metro{width:62px;height:78px;flex:none}
 .stage{position:relative}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -158,6 +166,18 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--G);outline-offset:2
       <circle cx="40" cy="86" r="3.2" fill="#d9a520"/>
     </svg>
   </div>
+  <div class="vbar" id="vbar" role="group" aria-label="My voice">
+    <span class="vlab hide-s">My voice</span>
+    <button class="btn vrec" id="vRec"><svg viewBox="0 0 24 24" id="vRecI"><circle cx="12" cy="12" r="7" fill="#d33"/></svg><span id="vRecT">Record</span></button>
+    <button class="btn" id="vListen" disabled><svg viewBox="0 0 24 24" fill="currentColor" id="vLisI"><path d="M7 4.5v15l13-7.5z"/></svg><span id="vLisT">Listen</span></button>
+    <span class="vsep"></span>
+    <button class="btn" id="vEarly" disabled aria-label="Voice earlier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/></svg><span class="hide-m">Earlier</span></button>
+    <button class="btn" id="vLate" disabled aria-label="Voice later"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6l6 6-6 6M13 6l6 6-6 6"/></svg><span class="hide-m">Later</span></button>
+    <span class="vsep"></span>
+    <button class="btn" id="vFile" aria-label="Choose a file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg><span class="hide-m">Choose file</span></button>
+    <button class="btn" id="vSave" disabled aria-label="Save as a file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span class="hide-m">Save</span></button>
+    <button class="btn" id="vDel" disabled aria-label="Delete my recording"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span class="hide-m">Delete</span></button>
+  </div>
   <div class="stage" id="stage"><canvas id="cv"></canvas><div class="msg" id="msg"></div><div class="tip" id="tip" hidden>No sound? Turn the volume up and switch off silent mode.</div>
     <div class="panel" id="panel" hidden>
       <div class="seg wide" role="group" aria-label="Instrument"><button id="inXylo" aria-pressed="true" style="flex:1">Xylophone</button><button id="inPiano" aria-pressed="false" style="flex:1">Piano</button></div>
@@ -166,7 +186,6 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--G);outline-offset:2
       <label><span>Singing<small>the words, sung</small></span><input type="checkbox" id="tVoice" checked></label>
       <label><span>Beat<small>keeps the pulse</small></span><input type="checkbox" id="tClick" checked></label>
       <div class="seg" role="group" aria-label="Beat sound"><button id="ckWood" aria-pressed="true" style="flex:1">Wood click</button><button id="ckDrum" aria-pressed="false" style="flex:1">Drum</button></div>
-      <button class="btn" id="myVoice" style="width:100%;justify-content:flex-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>My voice: sing it yourself</button>
     </div>
   </div>
   <div class="score" id="score"><div id="strip"></div><div class="cur" id="cl"></div><div class="cur" id="cr"></div><div id="cursor"></div><div class="lab" id="barLab"></div></div>
@@ -305,7 +324,7 @@ async function play(){
     try { stems = await loadStems(s, slow); } catch(e){ showMsg('Could not load the sounds. Check the connection and press Play again.'); return; }
     if (song !== s || slow !== opt.slow) return;
   }
-  let uv = null; try { uv = recNow ? null : await userVoice(); } catch(e){ uv = null; } if (song !== s || slow !== opt.slow) return;
+  let uv = null; try { uv = recNow || !withMine ? null : await userVoice(); } catch(e){ uv = null; } if (song !== s || slow !== opt.slow) return;
   showMsg('');
   const spb = 60 / bpm(), u = unit(), cpb = clicksPerBar(), cs = u * spb;     // seconds per click
   const t0 = ctx.currentTime + 0.12, start = t0 + cpb * cs, zero = start - from * spb;
@@ -369,9 +388,11 @@ function scheduleSynth(s, zero, from, spb, srcs){
   }
 }
 function setPlayBtn(on){
-  $('pIcon').innerHTML = on ? '<rect x="6" y="5" width="12" height="14" rx="2"/>' : '<path d="M7 4.5v15l13-7.5z"/>';
-  $('pTxt').textContent = on ? 'Pause' : 'Play';
-  $('play').setAttribute('aria-label', on ? 'Pause' : 'Play');
+  const P = '<rect x="6" y="5" width="12" height="14" rx="2"/>', T = '<path d="M7 4.5v15l13-7.5z"/>', mineOn = on && withMine && !recNow, recOn = on && !!recNow, appOn = on && !mineOn && !recOn;
+  $('pIcon').innerHTML = appOn ? P : T; $('pTxt').textContent = appOn ? 'Pause' : 'Play'; $('play').setAttribute('aria-label', appOn ? 'Pause' : 'Play');
+  $('vLisI').innerHTML = mineOn ? P : T; $('vLisT').textContent = mineOn ? 'Pause' : 'Listen'; $('vListen').classList.toggle('on', mineOn);
+  $('vRecT').textContent = recOn ? 'Stop' : 'Record'; $('vRec').classList.toggle('on', recOn);
+  $('vRecI').innerHTML = recOn ? '<rect x="6" y="6" width="12" height="12" rx="2" fill="#fff"/>' : '<circle cx="12" cy="12" r="7" fill="#d33"/>';
 }
 
 /* ---------- score strip ---------- */
@@ -574,7 +595,7 @@ function frame(){
   const beat = (now - playing.start) / playing.spb;
   metro((now - playing.t0) / playing.cs, now >= playing.t0);
   if (now < playing.start - 1e-3 && now >= playing.t0) showMsg(`Get ready… ${Math.floor((now - playing.t0) / playing.cs + 1e-6) + 1}`);
-  else if ($('msg').textContent.startsWith('Get')) showMsg(recNow ? '● Recording. Sing along! Press Pause to stop.' : '');
+  else if ($('msg').textContent.startsWith('Get')) showMsg(recNow ? '● Recording. Sing along! Press Stop to finish.' : '');
   showAt(beat, true);
 }
 requestAnimationFrame(frame);
@@ -595,16 +616,16 @@ async function route(){
   song = s; posBeat = 0; $('list').hidden = true; $('player').hidden = false; $('panel').hidden = true;
   $('sTitle').textContent = s.custom ? s.title : `${s.n}. ${s.title}`;
   document.title = $('sTitle').textContent;
-  syncSpeed(); showMsg('Press Play. The beat counts you in first.');
+  syncSpeed(); updVBar(); showMsg('Press Play. The beat counts you in first.');
   requestAnimationFrame(() => { sizeCanvas(); loadScore(s); draw(-99); });
 }
 function syncSpeed(){
   $('spSlow').setAttribute('aria-pressed', opt.slow); $('spNorm').setAttribute('aria-pressed', !opt.slow);
   if (song){ $('sSub').textContent = `${song.time} · ${Math.round(bpm() / unit())} beats a minute · ${song.level.replace(/^Level 1: /, '')}`; placeWeight(); if (!playing) showAt(posBeat); }
 }
-function setSpeed(slow){ const was = !!playing; opt.slow = slow; store.set('slow', slow); syncSpeed(); if (was) play(); }
+function setSpeed(slow){ const was = !!playing && !recNow; if (recNow && playing) pause(); opt.slow = slow; store.set('slow', slow); syncSpeed(); updVBar(); if (was) play(); }
 $('spSlow').onclick = () => setSpeed(true); $('spNorm').onclick = () => setSpeed(false);
-$('play').onclick = () => { if (playing) { pause(); showMsg(''); } else play(); };
+$('play').onclick = () => { if (playing) { pause(); showMsg(''); } else { withMine = false; play(); } };
 $('seek').addEventListener('input', e => { if (playing){ resumeAfter = true; pause(); } dragging = true; posBeat = +e.target.value; showAt(posBeat); dragging = false; });
 $('seek').addEventListener('change', () => { if (resumeAfter){ resumeAfter = false; play(); } });
 $('score').addEventListener('click', e => {
@@ -829,7 +850,7 @@ const vdb = (() => {            // recordings stay on this device (IndexedDB; me
 const voiceKey = () => (song.custom ? 'my-' + song.id : 's' + song.slug) + (opt.slow ? '-slow' : '-normal');
 const decodedVoices = {};
 async function userVoice(){                // {buf, rec} for this song and speed, if the user recorded one and wants it
-  const k = voiceKey(), rec = await vdb.get(k); if (!rec || !rec.use) return null;
+  const k = voiceKey(), rec = await vdb.get(k); if (!rec) return null;
   if (!decodedVoices[k] || decodedVoices[k].rec !== rec){
     const buf = await ctx.decodeAudioData(await rec.blob.arrayBuffer());
     const d = buf.getChannelData(0); let e = 0; for (let i = 0; i < d.length; i += 4) e += d[i] * d[i];
@@ -902,37 +923,59 @@ function micHelp(){
     : 'Click the icon left of the web address, set Microphone to Allow, then reload this page. On Windows, also check Settings, Privacy, Microphone.';
   return `<p class="err">The microphone was not allowed. ${how}</p>`;
 }
-const REC_ICON = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#d33"/></svg>';
-function voiceDialog(note){
+// Voice bar under the top bar: Record, Listen (your voice with melody, band and click), Earlier, Later, Choose file, Save, Delete.
+// Play always uses the app voice; Listen uses your recording.
+var withMine = false;
+async function updVBar(){
   if (!song) return;
-  const k = voiceKey(); $('panel').hidden = true;
-  vdb.get(k).then(rec => {
-    const sp = opt.slow ? 'Slow' : 'Normal', canRec = micState === 'granted';
-    const recBtn = canRec ? `<button class="ch rec" data-v="rec">${REC_ICON}<span>${rec ? 'Record again' : 'Record'}<small>Count-in, then sing along with the music (${sp} speed). Headphones give the cleanest sound.</small></span></button>`
-      : micState === 'unknown' ? `<button class="ch rec" data-v="mic">${MIC}<span>Allow the microphone<small>Your browser asks once. Then press Record.</small></span></button>` : '';
-    $('omS').innerHTML = rec ? `<h2 id="omT">My voice</h2><p>Your recording sings this song at ${sp} speed${rec.use ? '' : ' (switched off now)'}.</p>
-      <button class="ch" data-v="listen"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg><span>Listen<small>Your voice with the melody, the band and the click</small></span></button>
-      ${recBtn}${micHelp()}
-      <button class="ch" data-v="use">${MIC}<span>${rec.use ? 'Use the app voice instead' : 'Use my voice'}<small>${rec.use ? 'Keep the recording for later' : 'Sing with your own recording again'}</small></span></button>
-      <div class="row" style="justify-content:space-between;align-items:center"><span style="font-weight:700">Timing</span><span><button class="btn" data-v="earlier">Earlier</button> <button class="btn" data-v="later">Later</button></span></div>
-      <div class="row"><button class="btn" data-v="file">Choose a file</button><button class="btn" data-v="save">Save as a file</button><button class="btn" data-v="del">Delete</button><button class="btn" data-v="x">Done</button></div><p class="err" id="vErr"></p>`
-    : `<h2 id="omT">Sing it yourself</h2><p>Record your singing with the music. Then listen to it with the melody, the band and the click. It stays on this device.</p>
-      ${recBtn}${micHelp()}
-      <button class="ch" data-v="file">${MIC}<span>Choose a recording file<small>A voice memo or sound file: M4A, MP3, WAV</small></span></button>
-      <div class="row"><button class="btn" data-v="x">Cancel</button></div><p class="err" id="vErr"></p>`;
-    if (note) $('vErr').textContent = note;
-    $('om').hidden = false;
-  });
+  const rec = await vdb.get(voiceKey()).catch(() => null);
+  for (const id of ['vListen','vEarly','vLate','vSave','vDel']) $(id).disabled = !rec;
+  $('vDel').querySelector('span').textContent = 'Delete'; delete $('vDel').dataset.sure;
 }
-// "My voice": ask for the microphone right away, from this tap
-$('myVoice').onclick = () => { if (!song) return; initAudio();
-  if (micState === 'unknown' || micState === 'granted'){ getMic().then(st => { closeMic(st); voiceDialog(); }); } else voiceDialog(); };
+function voiceNote(t){ $('om').hidden = true; showMsg(t); updVBar(); }
+function voiceHelp(){                       // only when the microphone cannot be used
+  $('omS').innerHTML = `<h2 id="omT">Record your voice</h2>${micHelp()}
+    <button class="ch" data-v="file">${MIC}<span>Choose a recording file<small>A voice memo or sound file: M4A, MP3, WAV</small></span></button>
+    <div class="row"><button class="btn" data-v="x">Close</button></div>`;
+  $('om').hidden = false;
+}
+$('om').addEventListener('click', e => {
+  const b = e.target.closest('[data-v]'); if (!b) return;
+  if (b.dataset.v === 'x') $('om').hidden = true;
+  if (b.dataset.v === 'file'){ $('om').hidden = true; $('vfile').value = ''; $('vfile').click(); }
+});
+$('vRec').onclick = () => { if (!song) return; if (playing){ pause(); return; } startRecording(); };
+$('vListen').onclick = () => { if (!song) return; if (playing){ pause(); showMsg(''); return; } withMine = true; play(); };
+$('vFile').onclick = () => { $('vfile').value = ''; $('vfile').click(); };
+for (const [id, d] of [['vEarly', 0.05], ['vLate', -0.05]]) $(id).onclick = async () => {
+  const k = voiceKey(), rec = await vdb.get(k); if (!rec) return;
+  rec.beat0 += d; await vdb.set(k, rec); delete decodedVoices[k];
+  const was = !!playing && withMine; if (was) pause();
+  showMsg(d > 0 ? 'Your voice now comes a little earlier.' : 'Your voice now comes a little later.'); if (was){ withMine = true; play(); }
+};
+$('vDel').onclick = async () => {
+  const b = $('vDel');
+  if (!b.dataset.sure){ b.dataset.sure = 1; b.querySelector('span').textContent = 'Sure? Tap again'; b.querySelector('span').style.display = 'inline';
+    setTimeout(() => { if (b.dataset.sure){ delete b.dataset.sure; b.querySelector('span').textContent = 'Delete'; b.querySelector('span').style.display = ''; } }, 3500); return; }
+  b.querySelector('span').style.display = '';
+  if (playing && withMine) pause();
+  const k = voiceKey(); await vdb.del(k); delete decodedVoices[k]; voiceNote('Recording deleted.');
+};
+$('vSave').onclick = async () => {
+  const rec = await vdb.get(voiceKey()); if (!rec || !song) return;
+  const ext = /mp4|m4a|aac/.test(rec.blob.type) ? 'm4a' : /ogg/.test(rec.blob.type) ? 'ogg' : /wav/.test(rec.blob.type) ? 'wav' : /mpeg|mp3/.test(rec.blob.type) ? 'mp3' : 'webm';
+  const name = `${song.custom ? 'my-score' : song.slug}-${opt.slow ? 'slow' : 'normal'}-my-voice.${ext}`;
+  if (!IN_CLAUDE){ const a = document.createElement('a'), u = URL.createObjectURL(rec.blob); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); showMsg('Saved to your downloads.'); return; }
+  const dl = window.claude && await window.claude.use('downloads').catch(() => null);
+  try { if (!dl) throw 0; await dl.save({ filename: name, data: rec.blob }); }
+  catch(err){ showMsg('Saving files is not possible here. Your recording is still kept in the app.'); }
+};
 async function startRecording(){
   $('om').hidden = true; initAudio();
   const st = await getMic();
-  if (!st){ voiceDialog(); return; }
+  if (!st){ voiceHelp(); return; }
   await wakeAudio();                                // iOS may restart the audio engine when the microphone opens
-  if (ctx.state !== 'running'){ closeMic(st); voiceDialog('Tap Record again to start.'); return; }
+  if (ctx.state !== 'running'){ closeMic(st); showMsg('Tap Record again to start.'); return; }
   const r = { st, chunks: [], sr: ctx.sampleRate, t0: null, live: false, slow: opt.slow, song };
   try {                                              // same clock as the music
     const srcN = ctx.createMediaStreamSource(st), proc = ctx.createScriptProcessor(4096, 1, 1), mute = ctx.createGain();
@@ -944,11 +987,11 @@ async function startRecording(){
     mr.ondataavailable = e => { if (e.data.size) r.chunks.push(e.data); };
     mr.onstart = () => { r.t0 = ctx.currentTime; }; mr.start();
   }
-  recNow = r; posBeat = 0;
+  recNow = r; posBeat = 0; withMine = false;
   await play();
   if (!playing){ recNow = null; stopCapture(r); return; }
   r.live = true; r.zero = playing.start;
-  showMsg('● Recording. Sing along! Press Pause to stop.');
+  showMsg('● Recording. Sing along! Press Stop to finish.');
 }
 function stopCapture(r){
   if (r.nodes) r.nodes.forEach(n => { try { n.disconnect(); } catch(e){} });
@@ -969,8 +1012,8 @@ async function finishRecording(r){
   if (r.mr){ await new Promise(ok => { r.mr.onstop = ok; try { r.mr.stop(); } catch(e){ ok(); } }); blob = new Blob(r.chunks, { type: r.mr.mimeType || 'audio/webm' }); }
   stopCapture(r);
   if (!r.mr) blob = wavBlob(r.chunks, r.sr);
-  if (r.t0 === null || blob.size < 2000){ voiceDialog('Nothing was recorded. Check that the microphone works and try again.'); return; }
-  $('omS').innerHTML = '<h2 id="omT">Saving your singing…</h2><div class="wait"><div class="spin"></div><span>Lining it up with the music.</span></div>'; $('om').hidden = false;
+  if (r.t0 === null || blob.size < 2000){ voiceNote('Nothing was recorded. Check that the microphone works and try again.'); return; }
+  showMsg('Saving your singing…');
   await new Promise(ok => setTimeout(ok, 30));
   const lat = (ctx.outputLatency || ctx.baseLatency || 0);
   let beat0 = r.zero + lat - r.t0;                   // where beat 0 is in the recording, from the clock
@@ -984,49 +1027,26 @@ async function finishRecording(r){
   if (song !== r.song) return;
   const was = opt.slow; opt.slow = r.slow; const key = voiceKey(); opt.slow = was;
   await vdb.set(key, { blob, beat0, use: true, made: Date.now() }); delete decodedVoices[key];
-  voiceDialog('Saved. Press Listen to hear your voice with the music.');
+  voiceNote('Saved! Press Listen to hear your voice with the music.');
 }
-$('om').addEventListener('click', async e => {
-  const b = e.target.closest('[data-v]'); if (!b || !song) return;
-  const v = b.dataset.v;
-  // these need the tap itself (no waiting first), or iPhone/iPad refuses the microphone, the file picker or the sound
-  if (v === 'x'){ $('om').hidden = true; return; }
-  if (v === 'mic'){ initAudio(); getMic().then(st => { closeMic(st); voiceDialog(); }); return; }
-  if (v === 'rec'){ startRecording(); return; }
-  if (v === 'listen' || v === 'play'){ $('om').hidden = true; posBeat = 0; play(); return; }
-  if (v === 'file'){ $('om').hidden = true; $('vfile').value = ''; $('vfile').click(); return; }
-  const k = voiceKey(), rec = await vdb.get(k);
-  if (v === 'use' && rec){ rec.use = !rec.use; await vdb.set(k, rec); voiceDialog(); return; }
-  if ((v === 'earlier' || v === 'later') && rec){ rec.beat0 += v === 'earlier' ? 0.05 : -0.05; await vdb.set(k, rec); voiceDialog(v === 'earlier' ? 'Your voice now comes a little earlier.' : 'Your voice now comes a little later.'); return; }
-  if (v === 'del' && rec){ await vdb.del(k); delete decodedVoices[k]; voiceDialog('Recording deleted. The app voice sings again.'); return; }
-  if (v === 'save' && rec){
-    const ext = /mp4|m4a|aac/.test(rec.blob.type) ? 'm4a' : /ogg/.test(rec.blob.type) ? 'ogg' : /wav/.test(rec.blob.type) ? 'wav' : /mpeg|mp3/.test(rec.blob.type) ? 'mp3' : 'webm';
-    const name = `${song.custom ? 'my-score' : song.slug}-${opt.slow ? 'slow' : 'normal'}-my-voice.${ext}`;
-    if (!IN_CLAUDE){ const a = document.createElement('a'), u = URL.createObjectURL(rec.blob); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); return; }
-    const dl = window.claude && await window.claude.use('downloads').catch(() => null);
-    try { if (!dl) throw 0; await dl.save({ filename: name, data: rec.blob }); }
-    catch(err){ $('vErr').textContent = 'Saving files is not possible here. Your recording is still kept in the app on this device.'; }
-    return;
-  }
-});
 async function saveVoice(blob){
   $('omS').innerHTML = '<h2 id="omT">Lining up your voice…</h2><div class="wait"><div class="spin"></div><span>Finding the speed and the first note. This takes a few seconds.</span></div>';
   $('om').hidden = false;
   await new Promise(r => setTimeout(r, 30));
   let buf;
   try { buf = await ctx.decodeAudioData(await blob.arrayBuffer()); }
-  catch(err){ voiceDialog('This file could not be opened as sound. On iPhone or iPad, share the voice memo with "Save to Files" and choose it again, or use an MP3, M4A or WAV file.'); return; }
-  if (buf.duration < 3){ voiceDialog('This recording is very short. Record the whole song and try again.'); return; }
+  catch(err){ voiceNote('This file could not be opened as sound. On iPhone or iPad, share the voice memo with "Save to Files" and choose it again, or use an MP3, M4A or WAV file.'); return; }
+  if (buf.duration < 3){ voiceNote('This recording is very short. Record the whole song and try again.'); return; }
   const env = voiceEnvelope(buf);
   const was = opt.slow, sp = sl => 60 / (sl ? song.slowTempo : song.tempo);
   const A = alignAt(env, sp(true)), B = alignAt(env, sp(false)), slow = A.score >= B.score, r = slow ? A : B;
   console.debug('voice alignment', JSON.stringify({ slow: A, normal: B }));
   const other = slow ? B : A;
-  if (r.score < 0.9 && r.score < 1.6 * Math.max(other.score, 0.1)){ voiceDialog('The singing in this recording could not be matched to this song. Sing the whole song along with the music and try again.'); return; }
+  if (r.score < 0.9 && r.score < 1.6 * Math.max(other.score, 0.1)){ voiceNote('The singing in this recording could not be matched to this song. Sing the whole song along with the music and try again.'); return; }
   opt.slow = slow; const key = voiceKey(); opt.slow = was;
   await vdb.set(key, { blob, beat0: r.beat0, use: true, made: Date.now() });
   if (slow !== was) setSpeed(slow);
-  voiceDialog(`Saved for ${slow ? 'Slow' : 'Normal'} speed. Press Play to hear the song with your voice. If it sounds early or late, use Earlier or Later.`);
+  voiceNote(`Saved for ${slow ? 'Slow' : 'Normal'} speed. Press Listen to hear the song with your voice. If it sounds early or late, use Earlier or Later.`);
 }
 $('vfile').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f || !song) return;
