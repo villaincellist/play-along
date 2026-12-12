@@ -1,0 +1,589 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.2" viewBox="0.0000 -0.0200 212.2329 9.7614">
+<style type="text/css">
+<![CDATA[
+tspan { white-space: pre; }
+]]>
+</style>
+<g transform="translate(0.0000, 5.7800)">
+<line stroke-linejoin="round" stroke-linecap="round" stroke-width="0.0848" stroke="currentColor" x1="0.0424" y1="0" x2="212.1905" y2="0"/>
+</g>
+<g transform="translate(0.0000, 4.7800)">
+<line stroke-linejoin="round" stroke-linecap="round" stroke-width="0.0848" stroke="currentColor" x1="0.0424" y1="0" x2="212.1905" y2="0"/>
+</g>
+<g transform="translate(0.0000, 3.7800)">
+<line stroke-linejoin="round" stroke-linecap="round" stroke-width="0.0848" stroke="currentColor" x1="0.0424" y1="0" x2="212.1905" y2="0"/>
+</g>
+<g transform="translate(0.0000, 2.7800)">
+<line stroke-linejoin="round" stroke-linecap="round" stroke-width="0.0848" stroke="currentColor" x1="0.0424" y1="0" x2="212.1905" y2="0"/>
+</g>
+<g transform="translate(0.0000, 1.7800)">
+<line stroke-linejoin="round" stroke-linecap="round" stroke-width="0.0848" stroke="currentColor" x1="0.0424" y1="0" x2="212.1905" y2="0"/>
+</g>
+<g class="bl">
+<g transform="translate(169.9132, 3.7800)">
+<rect x="0.0000" y="-2.0000" width="0.1612" height="4.0000" ry="0.0000" fill="currentColor"/>
+</g>
+</g>
+<g class="bl">
+<g transform="translate(56.2578, 3.7800)">
+<rect x="0.0000" y="-2.0000" width="0.1612" height="4.0000" ry="0.0000" fill="currentColor"/>
+</g>
+</g>
+<g class="bl">
+<g transform="translate(67.9241, 3.7800)">
+<rect x="0.0000" y="-2.0000" width="0.1612" height="4.0000" ry="0.0000" fill="currentColor"/>
+</g>
+</g>
+<g class="bl">
+<g transform="translate(158.2469, 3.7800)">
+<rect x="0.0000" y="-2.0000" width="0.1612" height="4.0000" ry="0.0000" fill="currentColor"/>
+</g>
+</g>
+<g class="bl">
+<g transform="translate(184.5161, 3.7800)">
+<rect x="0.0000" y="-2.0000" width="0.1612" height="4.0000" ry="0.0000" fill="currentColor"/>
+</g>
+</g>
+<g class="bl">
+<g transform="translate(47.1134, 3.7800)">
+<rect x="0.0000" y="-2.0000" width="0.1612" height="4.0000" ry="0.0000" fill="currentColor"/>
+</g>
+</g>
+<g class="bl">
+<g transform="translate(149.1025, 3.7800)">
+<rect x="0.0000" y="-2.0000" width="0.1612" height="4.0000" ry="0.0000" fill="currentColor"/>
+</g>
+</g>
+<g class="bl">
+<g transform="translate(82.5270, 3.7800)">
+<rect x="0.0000" y="-2.0000" width="0.1612" height="4.0000" ry="0.0000" fill="currentColor"/>
+</g>
+</g>
+<g class="bl">
+<g transform="translate(201.9797, 3.7800)">
+<rect x="0.0000" y="-2.0000" width="0.1612" height="4.0000" ry="0.0000" fill="currentColor"/>
+</g>
+</g>
+<g class="bl">
+<g transform="translate(30.7912, 3.7800)">
+<rect x="0.0000" y="-2.0000" width="0.1612" height="4.0000" ry="0.0000" fill="currentColor"/>
+</g>
+</g>
+<g class="bl">
+<g transform="translate(211.7239, 3.7800)">
+<rect x="0.0000" y="-2.0000" width="0.5090" height="4.0000" ry="0.0000" fill="currentColor"/>
+</g>
+<g transform="translate(211.3082, 3.7800)">
+<rect x="0.0000" y="-2.0000" width="0.1612" height="4.0000" ry="0.0000" fill="currentColor"/>
+</g>
+</g>
+<g class="bl">
+<g transform="translate(132.7803, 3.7800)">
+<rect x="0.0000" y="-2.0000" width="0.1612" height="4.0000" ry="0.0000" fill="currentColor"/>
+</g>
+</g>
+<g class="bl">
+<g transform="translate(19.0534, 3.7800)">
+<rect x="0.0000" y="-2.0000" width="0.1612" height="4.0000" ry="0.0000" fill="currentColor"/>
+</g>
+</g>
+<g class="bl">
+<g transform="translate(99.9906, 3.7800)">
+<rect x="0.0000" y="-2.0000" width="0.1612" height="4.0000" ry="0.0000" fill="currentColor"/>
+</g>
+</g>
+<g class="bl">
+<g transform="translate(121.0426, 3.7800)">
+<rect x="0.0000" y="-2.0000" width="0.1612" height="4.0000" ry="0.0000" fill="currentColor"/>
+</g>
+</g>
+<g class="bl">
+<g transform="translate(109.3191, 3.7800)">
+<rect x="0.0000" y="-2.0000" width="0.1612" height="4.0000" ry="0.0000" fill="currentColor"/>
+</g>
+</g>
+<g class="nh">
+<g transform="translate(159.4356, 3.2800)">
+<path transform="scale(0.0040, -0.0040)" d="M316 67c0 23 -18 42 -42 42c-40 0 -209 -113 -237 -147c-7 -8 -10 -19 -10 -29c0 -23 18 -42 42 -42c40 0 209 113 237 147c7 8 10 19 10 29zM265 135c38 0 78 -13 78 -68c0 -27 -19 -111 -76 -150c-19 -13 -85 -52 -189 -52c-38 0 -78 13 -78 68c0 27 19 111 76 150
+c19 13 85 52 189 52z" fill="currentColor"/>
+</g>
+</g>
+<g transform="translate(151.3178, 3.7800)">
+<rect x="-0.0551" y="0.2684" width="0.1103" height="3.0649" ry="0.0308" fill="currentColor"/>
+</g>
+<g transform="translate(153.0915, 3.2800)">
+<path transform="scale(0.0040, -0.0040)" d="M0 0c0 32 25 57 57 57s57 -25 57 -57s-25 -57 -57 -57s-57 25 -57 57z" fill="currentColor"/>
+</g>
+<g transform="translate(149.2566, 9.2800)">
+<text font-family="serif" font-size="2.0766" text-anchor="start" fill="currentColor">
+<tspan>eyes.</tspan>
+</text>
+</g>
+<g class="nh">
+<g transform="translate(151.2627, 3.7800)">
+<path transform="scale(0.0040, -0.0040)" d="M316 67c0 23 -18 42 -42 42c-40 0 -209 -113 -237 -147c-7 -8 -10 -19 -10 -29c0 -23 18 -42 42 -42c40 0 209 113 237 147c7 8 10 19 10 29zM265 135c38 0 78 -13 78 -68c0 -27 -19 -111 -76 -150c-19 -13 -85 -52 -189 -52c-38 0 -78 13 -78 68c0 27 19 111 76 150
+c19 13 85 52 189 52z" fill="currentColor"/>
+</g>
+</g>
+<g class="nh">
+<g transform="translate(171.1632, 2.2800)">
+<path transform="scale(0.0040, -0.0040)" d="M222 135c64 0 104 -35 104 -86c0 -89 -114 -184 -221 -184c-64 0 -105 35 -105 86c0 89 115 184 222 184z" fill="currentColor"/>
+</g>
+</g>
+<g transform="translate(165.6628, 3.7800)">
+<rect x="-0.0551" y="-0.8033" width="0.1103" height="3.3033" ry="0.0308" fill="currentColor"/>
+</g>
+<g transform="translate(165.3939, 9.2800)">
+<text font-family="serif" font-size="2.0766" text-anchor="start" fill="currentColor">
+<tspan>is</tspan>
+</text>
+</g>
+<g class="nh">
+<g transform="translate(165.6077, 2.7800)">
+<path transform="scale(0.0040, -0.0040)" d="M222 135c64 0 104 -35 104 -86c0 -89 -114 -184 -221 -184c-64 0 -105 35 -105 86c0 89 115 184 222 184z" fill="currentColor"/>
+</g>
+</g>
+<g transform="translate(159.4908, 3.7800)">
+<rect x="-0.0551" y="-0.2316" width="0.1103" height="3.2316" ry="0.0308" fill="currentColor"/>
+</g>
+<g transform="translate(157.1276, 9.2800)">
+<text font-family="serif" font-size="2.0766" text-anchor="start" fill="currentColor">
+<tspan>Moon</tspan>
+</text>
+</g>
+<g transform="translate(116.7921, 3.7800)">
+<rect x="-0.0551" y="-0.8033" width="0.1103" height="3.3033" ry="0.0308" fill="currentColor"/>
+</g>
+<g class="nh">
+<g transform="translate(133.8415, 4.2800)">
+<path transform="scale(0.0040, -0.0040)" d="M222 135c64 0 104 -35 104 -86c0 -89 -114 -184 -221 -184c-64 0 -105 35 -105 86c0 89 115 184 222 184z" fill="currentColor"/>
+</g>
+</g>
+<g transform="translate(128.4584, 3.7800)">
+<rect x="-0.0551" y="0.1967" width="0.1103" height="3.1366" ry="0.0308" fill="currentColor"/>
+</g>
+<g transform="translate(127.6905, 9.2800)">
+<text font-family="serif" font-size="2.0766" text-anchor="start" fill="currentColor">
+<tspan>tle</tspan>
+</text>
+</g>
+<g class="nh">
+<g transform="translate(128.4033, 3.7800)">
+<path transform="scale(0.0040, -0.0040)" d="M222 135c64 0 104 -35 104 -86c0 -89 -114 -184 -221 -184c-64 0 -105 35 -105 86c0 89 115 184 222 184z" fill="currentColor"/>
+</g>
+</g>
+<g transform="translate(122.2864, 3.7800)">
+<rect x="-0.0551" y="-0.2316" width="0.1103" height="3.2316" ry="0.0308" fill="currentColor"/>
+</g>
+<g transform="translate(121.8405, 9.2800)">
+<text font-family="serif" font-size="2.0766" text-anchor="start" fill="currentColor">
+<tspan>lit</tspan>
+</text>
+</g>
+<g class="nh">
+<g transform="translate(122.2313, 3.2800)">
+<path transform="scale(0.0040, -0.0040)" d="M316 67c0 23 -18 42 -42 42c-40 0 -209 -113 -237 -147c-7 -8 -10 -19 -10 -29c0 -23 18 -42 42 -42c40 0 209 113 237 147c7 8 10 19 10 29zM265 135c38 0 78 -13 78 -68c0 -27 -19 -111 -76 -150c-19 -13 -85 -52 -189 -52c-38 0 -78 13 -78 68c0 27 19 111 76 150
+c19 13 85 52 189 52z" fill="currentColor"/>
+</g>
+</g>
+<g transform="translate(143.0241, 9.2800)">
+<text font-family="serif" font-size="2.0766" text-anchor="start" fill="currentColor">
+<tspan>your</tspan>
+</text>
+</g>
+<g class="nh">
+<g transform="translate(144.7612, 3.2800)">
+<path transform="scale(0.0040, -0.0040)" d="M222 135c64 0 104 -35 104 -86c0 -89 -114 -184 -221 -184c-64 0 -105 35 -105 86c0 89 115 184 222 184z" fill="currentColor"/>
+</g>
+</g>
+<g class="nh">
+<g transform="translate(116.7370, 2.7800)">
+<path transform="scale(0.0040, -0.0040)" d="M222 135c64 0 104 -35 104 -86c0 -89 -114 -184 -221 -184c-64 0 -105 35 -105 86c0 89 115 184 222 184z" fill="currentColor"/>
+</g>
+</g>
+<g transform="translate(139.2843, 3.7800)">
+<rect x="-0.0551" y="0.1967" width="0.1103" height="3.1366" ry="0.0308" fill="currentColor"/>
+</g>
+<g transform="translate(114.9999, 9.2800)">
+<text font-family="serif" font-size="2.0766" text-anchor="start" fill="currentColor">
+<tspan>now,</tspan>
+</text>
+</g>
+<g transform="translate(137.1900, 9.2800)">
+<text font-family="serif" font-size="2.0766" text-anchor="start" fill="currentColor">
+<tspan>close</tspan>
+</text>
+</g>
+<g class="nh">
+<g transform="translate(139.2291, 3.7800)">
+<path transform="scale(0.0040, -0.0040)" d="M222 135c64 0 104 -35 104 -86c0 -89 -114 -184 -221 -184c-64 0 -105 35 -105 86c0 89 115 184 222 184z" fill="currentColor"/>
+</g>
+</g>
+<g transform="translate(144.8164, 3.7800)">
+<rect x="-0.0551" y="-0.3033" width="0.1103" height="3.3033" ry="0.0308" fill="currentColor"/>
+</g>
+<g transform="translate(135.0921, 3.7800)">
+<rect x="-0.0551" y="-3.0000" width="0.1103" height="3.3033" ry="0.0308" fill="currentColor"/>
+</g>
+<g transform="translate(132.2488, 9.2800)">
+<text font-family="serif" font-size="2.0766" text-anchor="start" fill="currentColor">
+<tspan>one,</tspan>
+</text>
+</g>
+<g transform="translate(23.5232, 9.2800)">
+<rect x="0.0000" y="-0.5303" width="0.6600" height="0.1103" ry="0.0339" fill="currentColor"/>
+</g>
+<g transform="translate(205.3577, 3.7800)">
+<rect x="-0.0551" y="-3.0000" width="0.1103" height="3.2316" ry="0.0308" fill="currentColor"/>
+</g>
+<g transform="translate(205.8697, 4.2800)">
+<path transform="scale(0.0040, -0.0040)" d="M0 0c0 32 25 57 57 57s57 -25 57 -57s-25 -57 -57 -57s-57 25 -57 57z" fill="currentColor"/>
+</g>
+<g transform="translate(125.5123, 9.2800)">
+<rect x="0.0000" y="-0.5303" width="0.6600" height="0.1103" ry="0.0339" fill="currentColor"/>
+</g>
+<g transform="translate(201.6408, 9.2800)">
+<text font-family="serif" font-size="2.0766" text-anchor="start" fill="currentColor">
+<tspan>night.</tspan>
+</text>
+</g>
+<g class="nh">
+<g transform="translate(175.6690, 2.7800)">
+<path transform="scale(0.0040, -0.0040)" d="M222 135c64 0 104 -35 104 -86c0 -89 -114 -184 -221 -184c-64 0 -105 35 -105 86c0 89 115 184 222 184z" fill="currentColor"/>
+</g>
+</g>
+<g class="nh">
+<g transform="translate(185.6803, 3.7800)">
+<path transform="scale(0.0040, -0.0040)" d="M222 135c64 0 104 -35 104 -86c0 -89 -114 -184 -221 -184c-64 0 -105 35 -105 86c0 89 115 184 222 184z" fill="currentColor"/>
+</g>
+</g>
+<g transform="translate(180.2299, 3.7800)">
+<rect x="-0.0551" y="-0.3033" width="0.1103" height="3.3033" ry="0.0308" fill="currentColor"/>
+</g>
+<g transform="translate(178.8842, 9.2800)">
+<text font-family="serif" font-size="2.0766" text-anchor="start" fill="currentColor">
+<tspan>sky,</tspan>
+</text>
+</g>
+<g class="nh">
+<g transform="translate(180.1748, 3.2800)">
+<path transform="scale(0.0040, -0.0040)" d="M222 135c64 0 104 -35 104 -86c0 -89 -114 -184 -221 -184c-64 0 -105 35 -105 86c0 89 115 184 222 184z" fill="currentColor"/>
+</g>
+</g>
+<g transform="translate(175.7241, 3.7800)">
+<rect x="-0.0551" y="-0.8033" width="0.1103" height="3.3033" ry="0.0308" fill="currentColor"/>
+</g>
+<g transform="translate(174.6147, 9.2800)">
+<text font-family="serif" font-size="2.0766" text-anchor="start" fill="currentColor">
+<tspan>the</tspan>
+</text>
+</g>
+<g transform="translate(183.7331, 9.2800)">
+<text font-family="serif" font-size="2.0766" text-anchor="start" fill="currentColor">
+<tspan>good</tspan>
+</text>
+</g>
+<g transform="translate(171.2183, 3.7800)">
+<rect x="-0.0551" y="-1.3033" width="0.1103" height="3.3033" ry="0.0308" fill="currentColor"/>
+</g>
+<g transform="translate(170.8181, 9.2800)">
+<text font-family="serif" font-size="2.0766" text-anchor="start" fill="currentColor">
+<tspan>in</tspan>
+</text>
+</g>
+<g transform="translate(189.0334, 9.2800)">
+<text font-family="serif" font-size="2.0766" text-anchor="start" fill="currentColor">
+<tspan>night,</tspan>
+</text>
+</g>
+<g class="nh">
+<g transform="translate(204.0409, 4.2800)">
+<path transform="scale(0.0040, -0.0040)" d="M316 67c0 23 -18 42 -42 42c-40 0 -209 -113 -237 -147c-7 -8 -10 -19 -10 -29c0 -23 18 -42 42 -42c40 0 209 113 237 147c7 8 10 19 10 29zM265 135c38 0 78 -13 78 -68c0 -27 -19 -111 -76 -150c-19 -13 -85 -52 -189 -52c-38 0 -78 13 -78 68c0 27 19 111 76 150
+c19 13 85 52 189 52z" fill="currentColor"/>
+</g>
+</g>
+<g transform="translate(197.6578, 3.7800)">
+<rect x="-0.0551" y="0.1967" width="0.1103" height="3.1366" ry="0.0308" fill="currentColor"/>
+</g>
+<g transform="translate(195.6554, 9.2800)">
+<text font-family="serif" font-size="2.0766" text-anchor="start" fill="currentColor">
+<tspan>good</tspan>
+</text>
+</g>
+<g class="nh">
+<g transform="translate(197.6027, 3.7800)">
+<path transform="scale(0.0040, -0.0040)" d="M222 135c64 0 104 -35 104 -86c0 -89 -114 -184 -221 -184c-64 0 -105 35 -105 86c0 89 115 184 222 184z" fill="currentColor"/>
+</g>
+</g>
+<g transform="translate(191.5216, 3.7800)">
+<rect x="-0.0551" y="-0.3033" width="0.1103" height="3.3033" ry="0.0308" fill="currentColor"/>
+</g>
+<g class="nh">
+<g transform="translate(191.4665, 3.2800)">
+<path transform="scale(0.0040, -0.0040)" d="M222 135c64 0 104 -35 104 -86c0 -89 -114 -184 -221 -184c-64 0 -105 35 -105 86c0 89 115 184 222 184z" fill="currentColor"/>
+</g>
+</g>
+<g transform="translate(185.7355, 3.7800)">
+<rect x="-0.0551" y="0.1967" width="0.1103" height="3.1366" ry="0.0308" fill="currentColor"/>
+</g>
+<g transform="translate(49.3287, 3.7800)">
+<rect x="-0.0551" y="0.2684" width="0.1103" height="3.0649" ry="0.0308" fill="currentColor"/>
+</g>
+<g transform="translate(51.1023, 3.2800)">
+<path transform="scale(0.0040, -0.0040)" d="M0 0c0 32 25 57 57 57s57 -25 57 -57s-25 -57 -57 -57s-57 25 -57 57z" fill="currentColor"/>
+</g>
+<g transform="translate(47.2675, 9.2800)">
+<text font-family="serif" font-size="2.0766" text-anchor="start" fill="currentColor">
+<tspan>eyes.</tspan>
+</text>
+</g>
+<g class="nh">
+<g transform="translate(49.2735, 3.7800)">
+<path transform="scale(0.0040, -0.0040)" d="M316 67c0 23 -18 42 -42 42c-40 0 -209 -113 -237 -147c-7 -8 -10 -19 -10 -29c0 -23 18 -42 42 -42c40 0 209 113 237 147c7 8 10 19 10 29zM265 135c38 0 78 -13 78 -68c0 -27 -19 -111 -76 -150c-19 -13 -85 -52 -189 -52c-38 0 -78 13 -78 68c0 27 19 111 76 150
+c19 13 85 52 189 52z" fill="currentColor"/>
+</g>
+</g>
+<g transform="translate(42.8273, 3.7800)">
+<rect x="-0.0551" y="-0.3033" width="0.1103" height="3.3033" ry="0.0308" fill="currentColor"/>
+</g>
+<g transform="translate(41.0350, 9.2800)">
+<text font-family="serif" font-size="2.0766" text-anchor="start" fill="currentColor">
+<tspan>your</tspan>
+</text>
+</g>
+<g class="nh">
+<g transform="translate(42.7721, 3.2800)">
+<path transform="scale(0.0040, -0.0040)" d="M222 135c64 0 104 -35 104 -86c0 -89 -114 -184 -221 -184c-64 0 -105 35 -105 86c0 89 115 184 222 184z" fill="currentColor"/>
+</g>
+</g>
+<g transform="translate(37.2952, 3.7800)">
+<rect x="-0.0551" y="0.1967" width="0.1103" height="3.1366" ry="0.0308" fill="currentColor"/>
+</g>
+<g transform="translate(35.2009, 9.2800)">
+<text font-family="serif" font-size="2.0766" text-anchor="start" fill="currentColor">
+<tspan>close</tspan>
+</text>
+</g>
+<g class="nh">
+<g transform="translate(37.2400, 3.7800)">
+<path transform="scale(0.0040, -0.0040)" d="M222 135c64 0 104 -35 104 -86c0 -89 -114 -184 -221 -184c-64 0 -105 35 -105 86c0 89 115 184 222 184z" fill="currentColor"/>
+</g>
+</g>
+<g transform="translate(55.1384, 9.2800)">
+<text font-family="serif" font-size="2.0766" text-anchor="start" fill="currentColor">
+<tspan>Moon</tspan>
+</text>
+</g>
+<g class="nh">
+<g transform="translate(63.6186, 2.7800)">
+<path transform="scale(0.0040, -0.0040)" d="M222 135c64 0 104 -35 104 -86c0 -89 -114 -184 -221 -184c-64 0 -105 35 -105 86c0 89 115 184 222 184z" fill="currentColor"/>
+</g>
+</g>
+<g transform="translate(57.5017, 3.7800)">
+<rect x="-0.0551" y="-0.2316" width="0.1103" height="3.2316" ry="0.0308" fill="currentColor"/>
+</g>
+<g class="nh">
+<g transform="translate(57.4465, 3.2800)">
+<path transform="scale(0.0040, -0.0040)" d="M316 67c0 23 -18 42 -42 42c-40 0 -209 -113 -237 -147c-7 -8 -10 -19 -10 -29c0 -23 18 -42 42 -42c40 0 209 113 237 147c7 8 10 19 10 29zM265 135c38 0 78 -13 78 -68c0 -27 -19 -111 -76 -150c-19 -13 -85 -52 -189 -52c-38 0 -78 13 -78 68c0 27 19 111 76 150
+c19 13 85 52 189 52z" fill="currentColor"/>
+</g>
+</g>
+<g transform="translate(14.8030, 3.7800)">
+<rect x="-0.0551" y="-0.8033" width="0.1103" height="3.3033" ry="0.0308" fill="currentColor"/>
+</g>
+<g transform="translate(13.0107, 9.2800)">
+<text font-family="serif" font-size="2.0766" text-anchor="start" fill="currentColor">
+<tspan>now,</tspan>
+</text>
+</g>
+<g class="nh">
+<g transform="translate(14.7479, 2.7800)">
+<path transform="scale(0.0040, -0.0040)" d="M222 135c64 0 104 -35 104 -86c0 -89 -114 -184 -221 -184c-64 0 -105 35 -105 86c0 89 115 184 222 184z" fill="currentColor"/>
+</g>
+</g>
+<g class="nh">
+<g transform="translate(20.2422, 3.2800)">
+<path transform="scale(0.0040, -0.0040)" d="M316 67c0 23 -18 42 -42 42c-40 0 -209 -113 -237 -147c-7 -8 -10 -19 -10 -29c0 -23 18 -42 42 -42c40 0 209 113 237 147c7 8 10 19 10 29zM265 135c38 0 78 -13 78 -68c0 -27 -19 -111 -76 -150c-19 -13 -85 -52 -189 -52c-38 0 -78 13 -78 68c0 27 19 111 76 150
+c19 13 85 52 189 52z" fill="currentColor"/>
+</g>
+</g>
+<g transform="translate(8.6310, 3.7800)">
+<rect x="-0.0551" y="-1.2316" width="0.1103" height="3.2316" ry="0.0308" fill="currentColor"/>
+</g>
+<g transform="translate(6.4779, 9.2800)">
+<text font-family="serif" font-size="2.0766" text-anchor="start" fill="currentColor">
+<tspan>Hush</tspan>
+</text>
+</g>
+<g transform="translate(5.1313, 3.7800)">
+<path transform="scale(0.0040, -0.0040)" d="M258 264c0 -31 68 -19 68 -124c0 -91 -77 -140 -175 -140c-77 0 -151 41 -151 111c0 36 29 65 65 65s65 -29 65 -65c0 -25 -40 -28 -40 -53c0 -26 31 -37 61 -37c50 0 66 61 66 119c0 62 -1 110 -54 110h-82c-9 0 -13 7 -13 14s4 13 13 13h82c52 0 54 47 54 108
+c0 56 -18 94 -70 94c-27 0 -55 -9 -55 -33c0 -22 35 -25 35 -47c0 -32 -25 -57 -57 -57s-57 25 -57 57c0 63 65 101 134 101c90 0 165 -35 165 -115c0 -126 -54 -81 -54 -121z" fill="currentColor"/>
+</g>
+<g transform="translate(5.0000, 5.7959)">
+<path transform="scale(0.0040, -0.0040)" d="M-2 146c0 13 148 151 148 339c0 10 7 18 15 15c22 -7 44 -13 67 -13s45 6 67 13c12 4 21 -8 15 -15l-283 -333h173v147c0 32 34 24 65 67c11 15 18 32 25 49c4 9 20 7 20 -7v-256h68c9 0 13 -7 13 -14s-4 -13 -13 -13h-68v-16c0 -45 26 -88 68 -88c7 0 10 -5 10 -10
+s-3 -11 -10 -11c-41 0 -82 13 -123 13s-82 -13 -123 -13c-7 0 -10 6 -10 11s3 10 10 10c42 0 68 43 68 88v16h-173c-21 0 -29 13 -29 21z" fill="currentColor"/>
+</g>
+<g transform="translate(0.8000, 4.7800)">
+<path transform="scale(0.0040, -0.0040)" d="M264 -594c47 0 165 26 165 246c0 32 -2 64 -5 96c-5 -1 -44 -8 -89 -8c-193 0 -333 178 -333 372c0 178 133 306 251 440c-27 93 -49 170 -49 345c0 116 55 226 150 295c5 4 11 4 16 0c67 -81 132 -246 132 -359c0 -144 -87 -256 -183 -365c20 -69 39 -138 55 -208
+c2 0 7 1 15 1c154 0 254 -127 254 -259c0 -112 -73 -212 -180 -245c3 -36 5 -72 5 -108c0 -19 0 -37 -1 -56c-7 -120 -89 -226 -206 -226c-108 0 -195 87 -195 195c0 58 53 104 112 104c54 0 95 -48 95 -104c0 -52 -43 -95 -95 -95c-12 0 -24 4 -35 9c26 -41 70 -70 121 -70
+zM459 -205c71 24 117 92 117 166c0 92 -69 184 -179 193c1 -5 45 -212 62 -359zM71 31c0 -146 142 -251 267 -251c1 0 46 0 82 6c-7 63 -28 201 -64 367c-79 -9 -125 -62 -125 -121c0 -44 26 -92 82 -124c4 -4 7 -9 7 -14c0 -11 -9 -21 -20 -21c-14 0 -125 62 -125 186
+c0 88 57 173 158 196c-14 60 -30 119 -46 178c-108 -121 -216 -242 -216 -402zM411 1050c-99 -50 -161 -151 -161 -262c0 -59 11 -123 33 -200c82 97 149 198 149 325c0 35 0 69 -21 137z" fill="currentColor"/>
+</g>
+<g class="nh">
+<g transform="translate(8.5758, 2.2800)">
+<path transform="scale(0.0040, -0.0040)" d="M316 67c0 23 -18 42 -42 42c-40 0 -209 -113 -237 -147c-7 -8 -10 -19 -10 -29c0 -23 18 -42 42 -42c40 0 209 113 237 147c7 8 10 19 10 29zM265 135c38 0 78 -13 78 -68c0 -27 -19 -111 -76 -150c-19 -13 -85 -52 -189 -52c-38 0 -78 13 -78 68c0 27 19 111 76 150
+c19 13 85 52 189 52z" fill="currentColor"/>
+</g>
+</g>
+<g transform="translate(33.1030, 3.7800)">
+<rect x="-0.0551" y="-3.0000" width="0.1103" height="3.3033" ry="0.0308" fill="currentColor"/>
+</g>
+<g transform="translate(30.2597, 9.2800)">
+<text font-family="serif" font-size="2.0766" text-anchor="start" fill="currentColor">
+<tspan>one,</tspan>
+</text>
+</g>
+<g class="nh">
+<g transform="translate(31.8524, 4.2800)">
+<path transform="scale(0.0040, -0.0040)" d="M222 135c64 0 104 -35 104 -86c0 -89 -114 -184 -221 -184c-64 0 -105 35 -105 86c0 89 115 184 222 184z" fill="currentColor"/>
+</g>
+</g>
+<g transform="translate(26.4693, 3.7800)">
+<rect x="-0.0551" y="0.1967" width="0.1103" height="3.1366" ry="0.0308" fill="currentColor"/>
+</g>
+<g transform="translate(25.7014, 9.2800)">
+<text font-family="serif" font-size="2.0766" text-anchor="start" fill="currentColor">
+<tspan>tle</tspan>
+</text>
+</g>
+<g class="nh">
+<g transform="translate(26.4142, 3.7800)">
+<path transform="scale(0.0040, -0.0040)" d="M222 135c64 0 104 -35 104 -86c0 -89 -114 -184 -221 -184c-64 0 -105 35 -105 86c0 89 115 184 222 184z" fill="currentColor"/>
+</g>
+</g>
+<g transform="translate(20.2973, 3.7800)">
+<rect x="-0.0551" y="-0.2316" width="0.1103" height="3.2316" ry="0.0308" fill="currentColor"/>
+</g>
+<g transform="translate(19.8513, 9.2800)">
+<text font-family="serif" font-size="2.0766" text-anchor="start" fill="currentColor">
+<tspan>lit</tspan>
+</text>
+</g>
+<g transform="translate(95.6687, 3.7800)">
+<rect x="-0.0551" y="0.1967" width="0.1103" height="3.1366" ry="0.0308" fill="currentColor"/>
+</g>
+<g transform="translate(93.6663, 9.2800)">
+<text font-family="serif" font-size="2.0766" text-anchor="start" fill="currentColor">
+<tspan>good</tspan>
+</text>
+</g>
+<g class="nh">
+<g transform="translate(95.6136, 3.7800)">
+<path transform="scale(0.0040, -0.0040)" d="M222 135c64 0 104 -35 104 -86c0 -89 -114 -184 -221 -184c-64 0 -105 35 -105 86c0 89 115 184 222 184z" fill="currentColor"/>
+</g>
+</g>
+<g transform="translate(89.5325, 3.7800)">
+<rect x="-0.0551" y="-0.3033" width="0.1103" height="3.3033" ry="0.0308" fill="currentColor"/>
+</g>
+<g transform="translate(87.0443, 9.2800)">
+<text font-family="serif" font-size="2.0766" text-anchor="start" fill="currentColor">
+<tspan>night,</tspan>
+</text>
+</g>
+<g class="nh">
+<g transform="translate(89.4774, 3.2800)">
+<path transform="scale(0.0040, -0.0040)" d="M222 135c64 0 104 -35 104 -86c0 -89 -114 -184 -221 -184c-64 0 -105 35 -105 86c0 89 115 184 222 184z" fill="currentColor"/>
+</g>
+</g>
+<g transform="translate(83.7463, 3.7800)">
+<rect x="-0.0551" y="0.1967" width="0.1103" height="3.1366" ry="0.0308" fill="currentColor"/>
+</g>
+<g transform="translate(81.7440, 9.2800)">
+<text font-family="serif" font-size="2.0766" text-anchor="start" fill="currentColor">
+<tspan>good</tspan>
+</text>
+</g>
+<g class="nh">
+<g transform="translate(83.6912, 3.7800)">
+<path transform="scale(0.0040, -0.0040)" d="M222 135c64 0 104 -35 104 -86c0 -89 -114 -184 -221 -184c-64 0 -105 35 -105 86c0 89 115 184 222 184z" fill="currentColor"/>
+</g>
+</g>
+<g transform="translate(110.6201, 3.7800)">
+<rect x="-0.0551" y="-1.2316" width="0.1103" height="3.2316" ry="0.0308" fill="currentColor"/>
+</g>
+<g transform="translate(108.4670, 9.2800)">
+<text font-family="serif" font-size="2.0766" text-anchor="start" fill="currentColor">
+<tspan>Hush</tspan>
+</text>
+</g>
+<g class="nh">
+<g transform="translate(110.5650, 2.2800)">
+<path transform="scale(0.0040, -0.0040)" d="M316 67c0 23 -18 42 -42 42c-40 0 -209 -113 -237 -147c-7 -8 -10 -19 -10 -29c0 -23 18 -42 42 -42c40 0 209 113 237 147c7 8 10 19 10 29zM265 135c38 0 78 -13 78 -68c0 -27 -19 -111 -76 -150c-19 -13 -85 -52 -189 -52c-38 0 -78 13 -78 68c0 27 19 111 76 150
+c19 13 85 52 189 52z" fill="currentColor"/>
+</g>
+</g>
+<g transform="translate(63.4047, 9.2800)">
+<text font-family="serif" font-size="2.0766" text-anchor="start" fill="currentColor">
+<tspan>is</tspan>
+</text>
+</g>
+<g transform="translate(103.3686, 3.7800)">
+<rect x="-0.0551" y="-3.0000" width="0.1103" height="3.2316" ry="0.0308" fill="currentColor"/>
+</g>
+<g transform="translate(103.8805, 4.2800)">
+<path transform="scale(0.0040, -0.0040)" d="M0 0c0 32 25 57 57 57s57 -25 57 -57s-25 -57 -57 -57s-57 25 -57 57z" fill="currentColor"/>
+</g>
+<g transform="translate(99.6517, 9.2800)">
+<text font-family="serif" font-size="2.0766" text-anchor="start" fill="currentColor">
+<tspan>night.</tspan>
+</text>
+</g>
+<g class="nh">
+<g transform="translate(102.0517, 4.2800)">
+<path transform="scale(0.0040, -0.0040)" d="M316 67c0 23 -18 42 -42 42c-40 0 -209 -113 -237 -147c-7 -8 -10 -19 -10 -29c0 -23 18 -42 42 -42c40 0 209 113 237 147c7 8 10 19 10 29zM265 135c38 0 78 -13 78 -68c0 -27 -19 -111 -76 -150c-19 -13 -85 -52 -189 -52c-38 0 -78 13 -78 68c0 27 19 111 76 150
+c19 13 85 52 189 52z" fill="currentColor"/>
+</g>
+</g>
+<g class="nh">
+<g transform="translate(78.1857, 3.2800)">
+<path transform="scale(0.0040, -0.0040)" d="M222 135c64 0 104 -35 104 -86c0 -89 -114 -184 -221 -184c-64 0 -105 35 -105 86c0 89 115 184 222 184z" fill="currentColor"/>
+</g>
+</g>
+<g class="nh">
+<g transform="translate(69.1741, 2.2800)">
+<path transform="scale(0.0040, -0.0040)" d="M222 135c64 0 104 -35 104 -86c0 -89 -114 -184 -221 -184c-64 0 -105 35 -105 86c0 89 115 184 222 184z" fill="currentColor"/>
+</g>
+</g>
+<g transform="translate(73.7350, 3.7800)">
+<rect x="-0.0551" y="-0.8033" width="0.1103" height="3.3033" ry="0.0308" fill="currentColor"/>
+</g>
+<g transform="translate(72.6256, 9.2800)">
+<text font-family="serif" font-size="2.0766" text-anchor="start" fill="currentColor">
+<tspan>the</tspan>
+</text>
+</g>
+<g class="nh">
+<g transform="translate(73.6799, 2.7800)">
+<path transform="scale(0.0040, -0.0040)" d="M222 135c64 0 104 -35 104 -86c0 -89 -114 -184 -221 -184c-64 0 -105 35 -105 86c0 89 115 184 222 184z" fill="currentColor"/>
+</g>
+</g>
+<g transform="translate(68.8289, 9.2800)">
+<text font-family="serif" font-size="2.0766" text-anchor="start" fill="currentColor">
+<tspan>in</tspan>
+</text>
+</g>
+<g transform="translate(69.2292, 3.7800)">
+<rect x="-0.0551" y="-1.3033" width="0.1103" height="3.3033" ry="0.0308" fill="currentColor"/>
+</g>
+<g transform="translate(63.6737, 3.7800)">
+<rect x="-0.0551" y="-0.8033" width="0.1103" height="3.3033" ry="0.0308" fill="currentColor"/>
+</g>
+<g transform="translate(78.2408, 3.7800)">
+<rect x="-0.0551" y="-0.3033" width="0.1103" height="3.3033" ry="0.0308" fill="currentColor"/>
+</g>
+<g transform="translate(76.8950, 9.2800)">
+<text font-family="serif" font-size="2.0766" text-anchor="start" fill="currentColor">
+<tspan>sky,</tspan>
+</text>
+</g>
+</svg>
