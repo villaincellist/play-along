@@ -45,7 +45,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--G);outline-offset:2
 .grid.small .tile span{display:none}
 .note{color:var(--soft);font-size:14px;margin-top:30px}
 /* ---------- player ---------- */
-#player{position:fixed;inset:0;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#player{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .bar{display:flex;align-items:center;gap:8px;padding:6px 10px;min-height:64px}
 .ttl{flex:1;overflow:hidden}
 .ttl h1{font-size:clamp(18px,2.6vw,28px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -57,7 +57,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--G);outline-offset:2
 .seg button{height:36px;padding:0 10px;border-radius:9px;font-weight:700;font-size:14px;color:var(--soft);white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .btn[aria-pressed=true].mute{background:var(--ink);color:var(--bg)}
-.vbar{display:flex;align-items:center;gap:6px;padding:0 10px 6px;flex-wrap:wrap}
+.vbar{display:flex;align-items:center;gap:6px;padding:2px 10px 6px;flex-wrap:wrap;background:var(--card)}
 .vbar .btn{height:38px;min-width:40px;font-size:14px;padding:0 9px}.vbar .btn svg{width:19px;height:19px}
 .vbar .btn:disabled{opacity:.4}.vlab{font-weight:800;font-size:14px;color:var(--soft);margin-right:2px}
 .vbar .vrec{border-color:#d33}.vbar .vrec.on{background:#d33;color:#fff}.vbar .on#vListen{background:var(--ink);color:var(--bg)}
@@ -68,7 +68,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--G);outline-offset:2
 #metro{width:62px;height:78px;flex:none}
 .stage{position:relative}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
-.score{position:relative;height:clamp(104px,32vh,300px);background:var(--card);border-top:2px solid var(--line);overflow:hidden;color:var(--ink)}
+.score{position:relative;height:clamp(90px,21vh,210px);background:var(--card);border-top:2px solid var(--line);overflow:hidden;color:var(--ink)}
 #strip{position:absolute;left:0;top:0;transform-origin:0 0;transition:transform .45s cubic-bezier(.3,.7,.3,1)}
 #strip svg{display:block;overflow:visible}
 #cursor{position:absolute;top:6%;bottom:6%;width:4px;margin-left:-2px;border-radius:2px;background:var(--acc);box-shadow:0 0 0 4px rgb(225 35 40/.18);pointer-events:none}
@@ -76,7 +76,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--G);outline-offset:2
 .score text{font-family:Nunito,sans-serif}
 #probe{position:absolute;width:0;height:0;background:var(--lane);color:var(--soft)}
 .score .lab{position:absolute;right:10px;top:6px;font-size:13px;color:var(--soft)}
-.seek{display:flex;align-items:center;gap:10px;padding:4px 14px 6px;background:var(--card)}
+.seek{display:flex;align-items:center;gap:10px;padding:4px 14px 2px;background:var(--card)}
 .seek .tm{font:700 13px Nunito,sans-serif;color:var(--soft);white-space:nowrap;min-width:84px;text-align:right}
 #seek{flex:1;height:32px;margin:0;-webkit-appearance:none;appearance:none;background:transparent;touch-action:none;cursor:pointer}
 #seek::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--acc) var(--p,0%),var(--line) var(--p,0%))}
@@ -150,7 +150,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--G);outline-offset:2
     <button class="btn play" id="play"><svg viewBox="0 0 24 24" fill="currentColor" id="pIcon"><path d="M7 4.5v15l13-7.5z"/></svg><span class="t" id="pTxt">Play</span></button>
     <button class="btn" id="openBtn2" aria-label="Open a score"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg><span class="hide-s">Open score</span></button>
     <div class="seg" role="group" aria-label="Speed">
-      <button id="spSlow" aria-pressed="true">Slow</button><button id="spNorm" aria-pressed="false">Normal</button>
+      <button id="spPrac" aria-pressed="false">Practice</button><button id="spSlow" aria-pressed="true">Slow</button><button id="spNorm" aria-pressed="false">Normal</button>
     </div>
     <button class="btn" id="mix" aria-label="Sounds" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 4v16M12 4v16M19 4v16"/><circle cx="5" cy="14" r="2.2" fill="currentColor"/><circle cx="12" cy="8" r="2.2" fill="currentColor"/><circle cx="19" cy="16" r="2.2" fill="currentColor"/></svg><span class="hide-s">Sounds</span></button>
     <button class="btn mute" id="mute" aria-pressed="false" aria-label="Mute"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path id="mWaves" d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/><path id="mX" d="M16 9l6 6M22 9l-6 6" style="display:none"/></svg></button>
@@ -166,18 +166,6 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--G);outline-offset:2
       <circle cx="40" cy="86" r="3.2" fill="#d9a520"/>
     </svg>
   </div>
-  <div class="vbar" id="vbar" role="group" aria-label="My voice">
-    <span class="vlab hide-s">My voice</span>
-    <button class="btn vrec" id="vRec"><svg viewBox="0 0 24 24" id="vRecI"><circle cx="12" cy="12" r="7" fill="#d33"/></svg><span id="vRecT">Record</span></button>
-    <button class="btn" id="vListen" disabled><svg viewBox="0 0 24 24" fill="currentColor" id="vLisI"><path d="M7 4.5v15l13-7.5z"/></svg><span id="vLisT">Listen</span></button>
-    <span class="vsep"></span>
-    <button class="btn" id="vEarly" disabled aria-label="Voice earlier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/></svg><span class="hide-m">Earlier</span></button>
-    <button class="btn" id="vLate" disabled aria-label="Voice later"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6l6 6-6 6M13 6l6 6-6 6"/></svg><span class="hide-m">Later</span></button>
-    <span class="vsep"></span>
-    <button class="btn" id="vFile" aria-label="Choose a file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg><span class="hide-m">Choose file</span></button>
-    <button class="btn" id="vSave" disabled aria-label="Save as a file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span class="hide-m">Save</span></button>
-    <button class="btn" id="vDel" disabled aria-label="Delete my recording"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span class="hide-m">Delete</span></button>
-  </div>
   <div class="stage" id="stage"><canvas id="cv"></canvas><div class="msg" id="msg"></div><div class="tip" id="tip" hidden>No sound? Turn the volume up and switch off silent mode.</div>
     <div class="panel" id="panel" hidden>
       <div class="seg wide" role="group" aria-label="Instrument"><button id="inXylo" aria-pressed="true" style="flex:1">Xylophone</button><button id="inPiano" aria-pressed="false" style="flex:1">Piano</button></div>
@@ -190,6 +178,18 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--G);outline-offset:2
   </div>
   <div class="score" id="score"><div id="strip"></div><div class="cur" id="cl"></div><div class="cur" id="cr"></div><div id="cursor"></div><div class="lab" id="barLab"></div></div>
   <div class="seek"><input type="range" id="seek" min="0" max="1" step="0.01" value="0" aria-label="Position in the song"><span class="tm" id="tm">0:00 / 0:00</span></div>
+  <div class="vbar" id="vbar" role="group" aria-label="My voice">
+    <span class="vlab hide-s">My voice</span>
+    <button class="btn vrec" id="vRec"><svg viewBox="0 0 24 24" id="vRecI"><circle cx="12" cy="12" r="7" fill="#d33"/></svg><span id="vRecT">Record</span></button>
+    <button class="btn" id="vListen" disabled><svg viewBox="0 0 24 24" fill="currentColor" id="vLisI"><path d="M7 4.5v15l13-7.5z"/></svg><span id="vLisT">Listen</span></button>
+    <span class="vsep"></span>
+    <button class="btn" id="vEarly" disabled aria-label="Voice earlier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/></svg><span class="hide-m">Earlier</span></button>
+    <button class="btn" id="vLate" disabled aria-label="Voice later"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6l6 6-6 6M13 6l6 6-6 6"/></svg><span class="hide-m">Later</span></button>
+    <span class="vsep"></span>
+    <button class="btn" id="vFile" aria-label="Choose a file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg><span class="hide-m">Choose file</span></button>
+    <button class="btn" id="vSave" disabled aria-label="Save as a file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span class="hide-m">Save</span></button>
+    <button class="btn" id="vDel" disabled aria-label="Delete my recording"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span class="hide-m">Delete</span></button>
+  </div>
 </section>
 
 <div id="om" hidden role="dialog" aria-modal="true" aria-labelledby="omT"><div class="sh" id="omS"></div></div>
@@ -215,7 +215,7 @@ const store = { get(k, d){ try { const v = localStorage.getItem('gpa-' + k); ret
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 let SONGS = [], song = null, svgCache = {};
-const opt = { inst: store.get('inst', 'xylo'), slow: store.get('slow', true), mel: store.get('mel', true), band: store.get('band', true), voice: store.get('voice', true), click: store.get('click', true), drum: store.get('drum', false), muted: false };
+const opt = { inst: store.get('inst', 'xylo'), slow: store.get('slow', true), sp: store.get('sp', store.get('slow', true) ? 'slow' : 'normal'), mel: store.get('mel', true), band: store.get('band', true), voice: store.get('voice', true), click: store.get('click', true), drum: store.get('drum', false), muted: false };
 
 /* ---------- list ---------- */
 $('mini').innerHTML = NAT.map(n => `<i${nm(n) === 'A' ? ' class="a"' : ''} style="background:${colorOf(n)};height:${100 - NAT.indexOf(n) * 2.6}%"></i>`).join('');
@@ -291,8 +291,8 @@ function applyGains(){
   gains.click.gain.setTargetAtTime(opt.click ? 0.55 : 0, now, .02);
   master.gain.setTargetAtTime(opt.muted ? 0 : 1, now, .02);
 }
-async function loadStems(s, slow){
-  const key = s.slug + (slow ? '-slow' : '-normal');
+async function loadStems(s, sp){
+  const key = s.slug + '-' + sp;
   if (stemCache[key]) return stemCache[key];
   let done = 0;
   const one = async k => { const r = await fetch(`audio/${key}-${k}.mp3`); if (!r.ok) throw new Error('audio ' + r.status);
@@ -303,7 +303,9 @@ async function loadStems(s, slow){
 }
 
 /* ---------- player state ---------- */
-const bpm = () => opt.slow ? song.slowTempo : song.tempo;           // quarter notes a minute
+const tempoOf = (s, sp) => sp === 'practice' ? (s.pracTempo || s.slowTempo / 2) : sp === 'slow' ? s.slowTempo : s.tempo;
+const bpm = () => tempoOf(song, opt.sp);           // quarter notes a minute
+const SPNAME = { practice: 'Practice', slow: 'Slow', normal: 'Normal' };
 const unit = () => { const m = /(\d+)\s*\/\s*(\d+)/.exec(song.time || ''); return m ? 4 / +m[2] : 1; };   // one click, in quarter notes (3/8: an eighth)
 const clicksPerBar = () => Math.max(1, Math.round(song.beatsPerBar / unit()));
 const totalBeats = () => Math.ceil(Math.max(...song.notes.map(n => n[0] + n[1])) / song.beatsPerBar - 1e-6) * song.beatsPerBar;
@@ -317,14 +319,14 @@ async function play(){
   await wakeAudio();
   if (ctx.state !== 'running'){ showMsg('Tap Play again to start the sound.'); return; }
   stop(true);
-  const s = song, slow = opt.slow, bars = s.beatsPerBar, nb = totalBeats();
+  const s = song, slow = opt.sp, bars = s.beatsPerBar, nb = totalBeats();
   let from = Math.floor(posBeat / bars + 1e-6) * bars; if (from >= nb - 1e-3) from = 0;
   let stems = null;
   if (!s.custom){
     try { stems = await loadStems(s, slow); } catch(e){ showMsg('Could not load the sounds. Check the connection and press Play again.'); return; }
-    if (song !== s || slow !== opt.slow) return;
+    if (song !== s || slow !== opt.sp) return;
   }
-  let uv = null; try { uv = recNow || !withMine ? null : await userVoice(); } catch(e){ uv = null; } if (song !== s || slow !== opt.slow) return;
+  let uv = null; try { uv = recNow || !withMine ? null : await userVoice(); } catch(e){ uv = null; } if (song !== s || slow !== opt.sp) return;
   showMsg('');
   const spb = 60 / bpm(), u = unit(), cpb = clicksPerBar(), cs = u * spb;     // seconds per click
   const t0 = ctx.currentTime + 0.12, start = t0 + cpb * cs, zero = start - from * spb;
@@ -462,7 +464,7 @@ function sizeCanvas(){
   const L = Math.max(CW * 0.015, 6), piano = opt.inst === 'piano';
   const lyrH = Math.max(Math.min(CH * 0.16, 52), 28);
   if (!piano){
-    const BW = (CW - 2 * L) / 15, instH = Math.min(CH * (CH < 260 ? 0.56 : 0.68), BW * 5.2), caseTop = CH - instH;
+    const BW = (CW - 2 * L) / 15, instH = Math.min(CH * (CH < 260 ? 0.5 : 0.4), BW * 3.3), caseTop = CH - instH;
     geo = { L, BW, instH, caseTop, lyrH, hit: caseTop - 2, fallTop: 0, piano,
       nat: i => { const h = instH * (0.56 - i * 0.01); return [L + i * BW + 3, caseTop + instH * 0.4, BW - 6, h]; },
       sharp: k => { const cx = L + (GAP_AFTER[k] + 1) * BW, h = instH * (0.32 - k * 0.006); return [cx - BW * 0.4, caseTop + instH * 0.05, BW * 0.8, h]; } };
@@ -470,7 +472,7 @@ function sizeCanvas(){
   } else {
     const ns = song.notes.map(P), lo = 12 * Math.floor(Math.min(...ns) / 12), hi = Math.max(lo + 24, 12 * Math.ceil((Math.max(...ns) + 1) / 12));
     const whites = []; for (let n = lo; n <= hi; n++) if (!nm(n).includes('#')) whites.push(n);
-    const KW = (CW - 2 * L) / whites.length, instH = Math.min(CH * (CH < 260 ? 0.56 : 0.66), KW * 5.4), top = CH - instH;
+    const KW = (CW - 2 * L) / whites.length, instH = Math.min(CH * (CH < 260 ? 0.5 : 0.4), KW * 4.2), top = CH - instH;
     geo = { L, BW: KW, instH, caseTop: top, lyrH, hit: top - 2, fallTop: 0, piano, lo, hi, whites,
       rect: n => { if (!nm(n).includes('#')) { const i = whites.indexOf(n); return [L + i * KW + 1, top + 6, KW - 2, instH - 8]; }
                    const i = whites.indexOf(n - 1); return [L + (i + 1) * KW - KW * 0.31, top + 6, KW * 0.62, (instH - 8) * 0.62]; } };
@@ -516,7 +518,7 @@ function draw(beat){
   if (!geo || !song) return;
   const css = getComputedStyle($('probe'));
   g.clearRect(0, 0, CW, CH);
-  const look = song.beatsPerBar * 1.25, ppb = (geo.hit - geo.fallTop) / look;
+  const look = song.beatsPerBar * Math.min(2, Math.max(1.25, (geo.hit - geo.fallTop) / 210)), ppb = (geo.hit - geo.fallTop) / look;
   g.fillStyle = css.backgroundColor;
   (geo.piano ? geo.whites : NAT).forEach((n, i) => { if (i % 2) { const [x, , w] = geo.rect(n); g.fillRect(x, geo.fallTop, w, geo.hit - geo.fallTop); } });
   const lit = new Set();
@@ -620,11 +622,11 @@ async function route(){
   requestAnimationFrame(() => { sizeCanvas(); loadScore(s); draw(-99); });
 }
 function syncSpeed(){
-  $('spSlow').setAttribute('aria-pressed', opt.slow); $('spNorm').setAttribute('aria-pressed', !opt.slow);
+  $('spPrac').setAttribute('aria-pressed', opt.sp === 'practice'); $('spSlow').setAttribute('aria-pressed', opt.sp === 'slow'); $('spNorm').setAttribute('aria-pressed', opt.sp === 'normal');
   if (song){ $('sSub').textContent = `${song.time} · ${Math.round(bpm() / unit())} beats a minute · ${song.level.replace(/^Level 1: /, '')}`; placeWeight(); if (!playing) showAt(posBeat); }
 }
-function setSpeed(slow){ const was = !!playing && !recNow; if (recNow && playing) pause(); opt.slow = slow; store.set('slow', slow); syncSpeed(); updVBar(); if (was) play(); }
-$('spSlow').onclick = () => setSpeed(true); $('spNorm').onclick = () => setSpeed(false);
+function setSpeed(sp){ const was = !!playing && !recNow; if (recNow && playing) pause(); opt.sp = sp; store.set('sp', sp); syncSpeed(); updVBar(); if (was) play(); }
+$('spPrac').onclick = () => setSpeed('practice'); $('spSlow').onclick = () => setSpeed('slow'); $('spNorm').onclick = () => setSpeed('normal');
 $('play').onclick = () => { if (playing) { pause(); showMsg(''); } else { withMine = false; play(); } };
 $('seek').addEventListener('input', e => { if (playing){ resumeAfter = true; pause(); } dragging = true; posBeat = +e.target.value; showAt(posBeat); dragging = false; });
 $('seek').addEventListener('change', () => { if (resumeAfter){ resumeAfter = false; play(); } });
@@ -847,7 +849,7 @@ const vdb = (() => {            // recordings stay on this device (IndexedDB; me
     async del(k){ mem.delete(k); await tx('readwrite', s => s.delete(k)); }
   };
 })();
-const voiceKey = () => (song.custom ? 'my-' + song.id : 's' + song.slug) + (opt.slow ? '-slow' : '-normal');
+const voiceKey = () => (song.custom ? 'my-' + song.id : 's' + song.slug) + '-' + opt.sp;
 const decodedVoices = {};
 async function userVoice(){                // {buf, rec} for this song and speed, if the user recorded one and wants it
   const k = voiceKey(), rec = await vdb.get(k); if (!rec) return null;
@@ -964,7 +966,7 @@ $('vDel').onclick = async () => {
 $('vSave').onclick = async () => {
   const rec = await vdb.get(voiceKey()); if (!rec || !song) return;
   const ext = /mp4|m4a|aac/.test(rec.blob.type) ? 'm4a' : /ogg/.test(rec.blob.type) ? 'ogg' : /wav/.test(rec.blob.type) ? 'wav' : /mpeg|mp3/.test(rec.blob.type) ? 'mp3' : 'webm';
-  const name = `${song.custom ? 'my-score' : song.slug}-${opt.slow ? 'slow' : 'normal'}-my-voice.${ext}`;
+  const name = `${song.custom ? 'my-score' : song.slug}-${opt.sp}-my-voice.${ext}`;
   if (!IN_CLAUDE){ const a = document.createElement('a'), u = URL.createObjectURL(rec.blob); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); showMsg('Saved to your downloads.'); return; }
   const dl = window.claude && await window.claude.use('downloads').catch(() => null);
   try { if (!dl) throw 0; await dl.save({ filename: name, data: rec.blob }); }
@@ -976,7 +978,7 @@ async function startRecording(){
   if (!st){ voiceHelp(); return; }
   await wakeAudio();                                // iOS may restart the audio engine when the microphone opens
   if (ctx.state !== 'running'){ closeMic(st); showMsg('Tap Record again to start.'); return; }
-  const r = { st, chunks: [], sr: ctx.sampleRate, t0: null, live: false, slow: opt.slow, song };
+  const r = { st, chunks: [], sr: ctx.sampleRate, t0: null, live: false, sp: opt.sp, song };
   try {                                              // same clock as the music
     const srcN = ctx.createMediaStreamSource(st), proc = ctx.createScriptProcessor(4096, 1, 1), mute = ctx.createGain();
     mute.gain.value = 0; srcN.connect(proc); proc.connect(mute); mute.connect(ctx.destination);
@@ -1019,13 +1021,13 @@ async function finishRecording(r){
   let beat0 = r.zero + lat - r.t0;                   // where beat 0 is in the recording, from the clock
   try {                                              // fine-tune on the sung note starts, close to that
     const buf = await ctx.decodeAudioData(await blob.arrayBuffer()), env = voiceEnvelope(buf);
-    if (env){ const was = song; song = r.song; const spb = 60 / (r.slow ? r.song.slowTempo : r.song.tempo);
+    if (env){ const was = song; song = r.song; const spb = 60 / tempoOf(r.song, r.sp);
       const A = alignAt(env, spb, Math.round((beat0 - r.win) * 100), Math.round((beat0 + r.win) * 100)); song = was;
       console.debug('recording alignment', JSON.stringify({ clock: beat0, A }));
       if (A.score > 0.6) beat0 = A.beat0; }
   } catch(e){}
   if (song !== r.song) return;
-  const was = opt.slow; opt.slow = r.slow; const key = voiceKey(); opt.slow = was;
+  const was = opt.sp; opt.sp = r.sp; const key = voiceKey(); opt.sp = was;
   await vdb.set(key, { blob, beat0, use: true, made: Date.now() }); delete decodedVoices[key];
   voiceNote('Saved! Press Listen to hear your voice with the music.');
 }
@@ -1038,15 +1040,14 @@ async function saveVoice(blob){
   catch(err){ voiceNote('This file could not be opened as sound. On iPhone or iPad, share the voice memo with "Save to Files" and choose it again, or use an MP3, M4A or WAV file.'); return; }
   if (buf.duration < 3){ voiceNote('This recording is very short. Record the whole song and try again.'); return; }
   const env = voiceEnvelope(buf);
-  const was = opt.slow, sp = sl => 60 / (sl ? song.slowTempo : song.tempo);
-  const A = alignAt(env, sp(true)), B = alignAt(env, sp(false)), slow = A.score >= B.score, r = slow ? A : B;
-  console.debug('voice alignment', JSON.stringify({ slow: A, normal: B }));
-  const other = slow ? B : A;
+  const was = opt.sp, res = ['practice', 'slow', 'normal'].map(k => [k, alignAt(env, 60 / tempoOf(song, k))]).sort((a, b) => b[1].score - a[1].score);
+  console.debug('voice alignment', JSON.stringify(res));
+  const slow = res[0][0], r = res[0][1], other = res[1][1];
   if (r.score < 0.9 && r.score < 1.6 * Math.max(other.score, 0.1)){ voiceNote('The singing in this recording could not be matched to this song. Sing the whole song along with the music and try again.'); return; }
-  opt.slow = slow; const key = voiceKey(); opt.slow = was;
+  opt.sp = slow; const key = voiceKey(); opt.sp = was;
   await vdb.set(key, { blob, beat0: r.beat0, use: true, made: Date.now() });
   if (slow !== was) setSpeed(slow);
-  voiceNote(`Saved for ${slow ? 'Slow' : 'Normal'} speed. Press Listen to hear the song with your voice. If it sounds early or late, use Earlier or Later.`);
+  voiceNote(`Saved for ${SPNAME[slow]} speed. Press Listen to hear the song with your voice. If it sounds early or late, use Earlier or Later.`);
 }
 $('vfile').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f || !song) return;
