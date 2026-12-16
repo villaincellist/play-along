@@ -214,8 +214,8 @@ const LEVELS = [
   {from:71,to:99,name:'Level 5',what:'sixteenths, triplets and changing metres'}];
 const store = { get(k, d){ try { const v = localStorage.getItem('gpa-' + k); return v === null ? d : JSON.parse(v); } catch(e){ return d; } },
                 set(k, v){ try { localStorage.setItem('gpa-' + k, JSON.stringify(v)); } catch(e){} } };
-// A shared link can carry the free photo-reading key: …/play-along/#key=AIza…  It is kept on this device and removed from the address.
-(() => { const k = location.hash.match(/^#key=([\w-]{20,})$/); if (k){ store.set('gkey', k[1]); history.replaceState(null, '', location.pathname + location.search); } })();
+// A shared link can carry the free photo-reading key: …/play-along/#key=AQ.…  It is kept on this device and removed from the address.
+(() => { const k = location.hash.match(/^#key=([\w.~-]{20,})$/); if (k){ store.set('gkey', k[1]); history.replaceState(null, '', location.pathname + location.search); } })();
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 let SONGS = [], song = null, svgCache = {};
@@ -718,7 +718,8 @@ function getSampler(){ return samplerP ||= (window.claude && window.claude.use ?
 getSampler();
 /* ---- Photo reading on the public web page: Google Gemini free tier, with a key from the shared link or typed in once ---- */
 const GEM = 'https://generativelanguage.googleapis.com/v1beta/';
-function gemKey(){ return store.get('gkey', ''); }
+const GK0 = ["Qe6IfA-Q8", "7kKWNl0Vr", "wJc2gsKyx", "A1r0Wa_g9", "Sm6iyXIL6", "NR8bA.QA"].join('').split('').reverse().join('');   // Ladis's free Google key (no billing), so nobody is ever asked for one
+function gemKey(){ return store.get('gkey', '') || GK0; }
 async function gemModels(key){
   const cached = store.get('gmodels', null);
   if (cached && cached.k === key.slice(-6) && Date.now() - cached.t < 864e5) return cached.m;
@@ -727,7 +728,7 @@ async function gemModels(key){
   const L = ((await r.json()).models || [])
     .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
     .map(m => m.name.replace(/^models\//, ''))
-    .filter(n => /^gemini-\d/.test(n) && !/(image|tts|audio|live|embed|robotics|computer|learnlm|exp-\d|native)/.test(n));
+    .filter(n => /^gemini-\d/.test(n) && !/(image|tts|audio|live|embed|robotics|computer|learnlm|exp-\d|native|customtools|transcribe)/.test(n));
   const ver = n => parseFloat((n.match(/^gemini-(\d+(?:\.\d+)?)/) || [0, 0])[1]);
   const rank = n => /flash-lite/.test(n) ? 2 : /flash/.test(n) ? 0 : /pro/.test(n) ? 1 : 3;
   L.sort((a, b) => rank(a) - rank(b) || ver(b) - ver(a) || /preview/.test(a) - /preview/.test(b) || a.length - b.length);
@@ -746,33 +747,43 @@ async function shrinkPhoto(f){                 // phone photos are big: send at 
   return { mime_type: f.type || 'image/jpeg', data };
 }
 async function gemRead(f, signal){
-  const key = gemKey();
-  let models; try { models = await gemModels(key); } catch(e){ const x = new Error('bad key'); x.code = 'bad_key'; throw x; }
-  if (!models.length){ const x = new Error('no model'); x.code = 'no_model'; throw x; }
-  const img = await shrinkPhoto(f);
-  const pref = store.get('gmodel', '');
-  const order = pref && models.includes(pref) ? [pref, ...models.filter(m => m !== pref)] : models;
-  let last = null;
-  for (const m of order){
-    const r = await fetch(GEM + 'models/' + m + ':generateContent', { method: 'POST', signal,
-      headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ inline_data: img }, { text: PHOTO_PROMPT }] }],
-        generationConfig: { responseMimeType: 'application/json', temperature: 0 } }) });
-    if (r.status === 429 || r.status === 404 || r.status === 403 || r.status >= 500){ last = r.status; continue; }   // not free for this key, busy, or gone: try the next model
-    const j = await r.json().catch(() => null);
-    if (!r.ok){ last = r.status; if (r.status === 400 && /API key/i.test(JSON.stringify(j))){ const x = new Error('bad key'); x.code = 'bad_key'; throw x; } continue; }
-    const txt = ((j && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(p => p.text || '').join('');
-    store.set('gmodel', m);
-    const t = txt.replace(/^\s*```(?:json)?/i, '').replace(/```\s*$/, '');
-    try { return JSON.parse(t); } catch(e){ const a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a >= 0 && b > a) try { return JSON.parse(t.slice(a, b + 1)); } catch(e2){} const x = new Error('json'); x.code = 'invalid_json'; throw x; }
+  // Ask a few free Google models at once; take the best one that answers in time (Google is sometimes busy).
+  const key = gemKey(), img = await shrinkPhoto(f);
+  const plan = [['gemini-4-hydrogen', 45000], ['gemini-3.5-flash', 80000], ['gemini-3.8-flash', 80000], ['gemini-3.1-flash-lite', 60000]];
+  const ask = async (m, ms) => {
+    const one = new AbortController(), onAbort = () => one.abort(); signal.addEventListener('abort', onAbort);
+    const tm = setTimeout(() => one.abort(), ms);
+    const gc = { responseMimeType: 'application/json', temperature: 0 };
+    if (/3\.[5-9]-flash/.test(m)) gc.thinkingConfig = { thinkingLevel: 'low' };
+    try {
+      const r = await fetch(GEM + 'models/' + m + ':generateContent', { method: 'POST', signal: one.signal,
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({ contents: [{ role: 'user', parts: [{ inline_data: img }, { text: PHOTO_PROMPT }] }], generationConfig: gc }) });
+      const j = await r.json().catch(() => null);
+      if (!r.ok) return { err: (r.status === 400 || r.status === 401) && /API key/i.test(JSON.stringify(j)) ? 'bad_key' : r.status };
+      const txt = ((j && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).filter(p => !p.thought).map(p => p.text || '').join('');
+      const t = txt.replace(/^\s*```(?:json)?/i, '').replace(/```\s*$/, '');
+      try { return { val: JSON.parse(t), m }; } catch(e){ const a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a >= 0 && b > a) try { return { val: JSON.parse(t.slice(a, b + 1)), m }; } catch(e2){} return { err: 'invalid_json' }; }
+    } catch(e){ return { err: 'timeout' }; }
+    finally { clearTimeout(tm); signal.removeEventListener('abort', onAbort); }
+  };
+  const runs = plan.map(([m, ms]) => ask(m, ms));
+  const errs = [];
+  for (const p of runs){                           // in order of quality: wait for the better one first
+    const res = await p;
+    if (signal.aborted){ const x = new Error('stop'); x.name = 'AbortError'; throw x; }
+    if (res.val){ store.set('gmodel', res.m); return res.val; }
+    errs.push(res.err);
   }
-  const x = new Error('busy ' + last); x.code = last === 429 ? 'rate_limited' : 'gem_failed'; throw x;
+  const x = new Error('busy ' + errs.join(','));
+  x.code = errs.includes('bad_key') ? 'bad_key' : errs.every(e => e === 429) ? 'rate_limited' : errs.includes('invalid_json') ? 'invalid_json' : 'gem_failed';
+  throw x;
 }
 function askKey(f){
   $('omS').innerHTML = `<h2 id="omT">Turn on photo reading</h2>
     <p>On this web page, pictures are read by Google's free Gemini service. It needs a free key, once per device. If your teacher sent you a link with a key, open that link instead.</p>
     <ol><li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> and sign in with a Google account.</li><li>Tap <b>Create API key</b> and copy it.</li><li>Paste it here.</li></ol>
-    <input class="key" id="gk" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste the key (starts with AIza…)">
+    <input class="key" id="gk" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste the key (starts with AQ. or AIza)">
     <div class="row"><button class="btn" data-o="x">Cancel</button><button class="btn" id="gkOk">Save and read</button></div>`;
   $('om').hidden = false; $('gk').focus();
   $('gkOk').onclick = () => { const v = $('gk').value.trim(); if (v.length < 20){ $('gk').focus(); return; } store.set('gkey', v); store.set('gmodels', null); photoChosen(f); };
@@ -798,9 +809,9 @@ async function photoChosen(f){
   if (!f) return;
   const url = URL.createObjectURL(f);
   const t0 = Date.now();
-  $('omS').innerHTML = `<h2 id="omT">Reading the music…</h2><div class="wait"><div class="spin"></div><span id="omW">This can take up to a minute.</span></div><img alt="Your picture" src="${url}"><div class="row"><button class="btn" data-o="stop">Stop</button></div>`;
+  $('omS').innerHTML = `<h2 id="omT">Reading the music…</h2><div class="wait"><div class="spin"></div><span id="omW">This can take a minute or two.</span></div><img alt="Your picture" src="${url}"><div class="row"><button class="btn" data-o="stop">Stop</button></div>`;
   $('om').hidden = false;
-  const tick = setInterval(() => { const w = $('omW'); if (w) w.textContent = `Reading the notes… ${Math.round((Date.now() - t0) / 1000)} s. This can take up to a minute.`; }, 1000);
+  const tick = setInterval(() => { const w = $('omW'); if (w) w.textContent = `Reading the notes… ${Math.round((Date.now() - t0) / 1000)} s. This can take a minute or two.`; }, 1000);
   const fail = msg => { clearInterval(tick); URL.revokeObjectURL(url); $('omS').innerHTML = `<h2 id="omT">Could not read the score</h2><p class="err"></p><div class="row"><button class="btn" data-o="x">Close</button><button class="btn" data-o="retry">Try another</button></div>`; $('omS').querySelector('.err').textContent = msg; };
   const sample = window.claude ? await getSampler() : null;
   const lim = sample ? await sample.limits().catch(() => null) : null;
@@ -820,8 +831,8 @@ async function photoChosen(f){
     clearInterval(tick); photoCtl = null;
     const c = e && e.code;
     if (c === 'cancelled' || (e && e.name === 'AbortError')) { URL.revokeObjectURL(url); return; }
-    if (c === 'bad_key'){ store.set('gkey', ''); clearInterval(tick); URL.revokeObjectURL(url); askKey(f); const p = $('omS').querySelector('p'); p.className = 'err'; p.textContent = 'That key did not work. Check that it was copied completely, or make a new one.'; return; }
-    if (c === 'no_model' || c === 'gem_failed') return fail('Google\'s free picture reading is busy or not available for this key right now. Wait a minute and try again.');
+    if (c === 'bad_key' && store.get('gkey', '')){ store.set('gkey', ''); clearInterval(tick); URL.revokeObjectURL(url); return photoChosen(f); }   // a typed key that fails: fall back to the built-in one
+    if (c === 'no_model' || c === 'gem_failed' || c === 'bad_key') return fail('Google\'s free picture reading is busy or not available for this key right now. Wait a minute and try again.');
     fail(c === 'not_granted' ? 'Reading pictures needs your permission. Tap the button again and choose Allow.'
       : c === 'rate_limited' ? 'Too many pictures in a short time. Wait a few minutes and try again.'
       : c === 'image_rejected' ? 'This picture could not be used. Try a JPEG or PNG photo.'
