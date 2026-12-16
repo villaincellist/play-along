@@ -94,6 +94,8 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--G);outline-offset:2
 #om .ch.rec{border-color:#d33}#om a.btn{display:inline-flex;text-decoration:none}
 #om .ch svg{width:28px;height:28px;flex:none}#om .ch small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
 #om .row{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}
+#om input.key{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);margin-top:6px}
+#om ol{margin:0 0 10px;padding-left:20px;font-size:14px;color:var(--ink)}#om ol li{margin:4px 0}#om ol a{color:var(--acc);font-weight:700}
 #om .wait{display:flex;gap:12px;align-items:center;font-weight:700}
 #om .spin{width:26px;height:26px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--acc);animation:sp 1s linear infinite;flex:none}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -212,6 +214,8 @@ const LEVELS = [
   {from:71,to:99,name:'Level 5',what:'sixteenths, triplets and changing metres'}];
 const store = { get(k, d){ try { const v = localStorage.getItem('gpa-' + k); return v === null ? d : JSON.parse(v); } catch(e){ return d; } },
                 set(k, v){ try { localStorage.setItem('gpa-' + k, JSON.stringify(v)); } catch(e){} } };
+// A shared link can carry the free photo-reading key: …/play-along/#key=AIza…  It is kept on this device and removed from the address.
+(() => { const k = location.hash.match(/^#key=([\w-]{20,})$/); if (k){ store.set('gkey', k[1]); history.replaceState(null, '', location.pathname + location.search); } })();
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 let SONGS = [], song = null, svgCache = {};
@@ -712,6 +716,67 @@ function saveEntry(entry){
 let samplerP = null;
 function getSampler(){ return samplerP ||= (window.claude && window.claude.use ? window.claude.use('sample').catch(() => null) : Promise.resolve(null)); }
 getSampler();
+/* ---- Photo reading on the public web page: Google Gemini free tier, with a key from the shared link or typed in once ---- */
+const GEM = 'https://generativelanguage.googleapis.com/v1beta/';
+function gemKey(){ return store.get('gkey', ''); }
+async function gemModels(key){
+  const cached = store.get('gmodels', null);
+  if (cached && cached.k === key.slice(-6) && Date.now() - cached.t < 864e5) return cached.m;
+  const r = await fetch(GEM + 'models?pageSize=1000', { headers: { 'x-goog-api-key': key } });
+  if (!r.ok){ const e = new Error('key'); e.status = r.status; throw e; }
+  const L = ((await r.json()).models || [])
+    .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
+    .map(m => m.name.replace(/^models\//, ''))
+    .filter(n => /^gemini-\d/.test(n) && !/(image|tts|audio|live|embed|robotics|computer|learnlm|exp-\d|native)/.test(n));
+  const ver = n => parseFloat((n.match(/^gemini-(\d+(?:\.\d+)?)/) || [0, 0])[1]);
+  const rank = n => /flash-lite/.test(n) ? 2 : /flash/.test(n) ? 0 : /pro/.test(n) ? 1 : 3;
+  L.sort((a, b) => rank(a) - rank(b) || ver(b) - ver(a) || /preview/.test(a) - /preview/.test(b) || a.length - b.length);
+  const m = L.slice(0, 8);
+  store.set('gmodels', { k: key.slice(-6), t: Date.now(), m });
+  return m;
+}
+async function shrinkPhoto(f){                 // phone photos are big: send at most 2400 px, as JPEG
+  try {
+    const bmp = await createImageBitmap(f), sc = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+    const b = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.9)); if (b) f = b;
+  } catch(e){}
+  const data = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = rej; fr.readAsDataURL(f); });
+  return { mime_type: f.type || 'image/jpeg', data };
+}
+async function gemRead(f, signal){
+  const key = gemKey();
+  let models; try { models = await gemModels(key); } catch(e){ const x = new Error('bad key'); x.code = 'bad_key'; throw x; }
+  if (!models.length){ const x = new Error('no model'); x.code = 'no_model'; throw x; }
+  const img = await shrinkPhoto(f);
+  const pref = store.get('gmodel', '');
+  const order = pref && models.includes(pref) ? [pref, ...models.filter(m => m !== pref)] : models;
+  let last = null;
+  for (const m of order){
+    const r = await fetch(GEM + 'models/' + m + ':generateContent', { method: 'POST', signal,
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ inline_data: img }, { text: PHOTO_PROMPT }] }],
+        generationConfig: { responseMimeType: 'application/json', temperature: 0 } }) });
+    if (r.status === 429 || r.status === 404 || r.status === 403 || r.status >= 500){ last = r.status; continue; }   // not free for this key, busy, or gone: try the next model
+    const j = await r.json().catch(() => null);
+    if (!r.ok){ last = r.status; if (r.status === 400 && /API key/i.test(JSON.stringify(j))){ const x = new Error('bad key'); x.code = 'bad_key'; throw x; } continue; }
+    const txt = ((j && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(p => p.text || '').join('');
+    store.set('gmodel', m);
+    const t = txt.replace(/^\s*```(?:json)?/i, '').replace(/```\s*$/, '');
+    try { return JSON.parse(t); } catch(e){ const a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a >= 0 && b > a) try { return JSON.parse(t.slice(a, b + 1)); } catch(e2){} const x = new Error('json'); x.code = 'invalid_json'; throw x; }
+  }
+  const x = new Error('busy ' + last); x.code = last === 429 ? 'rate_limited' : 'gem_failed'; throw x;
+}
+function askKey(f){
+  $('omS').innerHTML = `<h2 id="omT">Turn on photo reading</h2>
+    <p>On this web page, pictures are read by Google's free Gemini service. It needs a free key, once per device. If your teacher sent you a link with a key, open that link instead.</p>
+    <ol><li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> and sign in with a Google account.</li><li>Tap <b>Create API key</b> and copy it.</li><li>Paste it here.</li></ol>
+    <input class="key" id="gk" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste the key (starts with AIza…)">
+    <div class="row"><button class="btn" data-o="x">Cancel</button><button class="btn" id="gkOk">Save and read</button></div>`;
+  $('om').hidden = false; $('gk').focus();
+  $('gkOk').onclick = () => { const v = $('gk').value.trim(); if (v.length < 20){ $('gk').focus(); return; } store.set('gkey', v); store.set('gmodels', null); photoChosen(f); };
+}
 const PHOTO_PROMPT = `The image is a photo or scan of printed sheet music. Read it like a careful musician and write down the music exactly as printed, so a computer can play it.
 
 Rules:
@@ -737,13 +802,14 @@ async function photoChosen(f){
   $('om').hidden = false;
   const tick = setInterval(() => { const w = $('omW'); if (w) w.textContent = `Reading the notes… ${Math.round((Date.now() - t0) / 1000)} s. This can take up to a minute.`; }, 1000);
   const fail = msg => { clearInterval(tick); URL.revokeObjectURL(url); $('omS').innerHTML = `<h2 id="omT">Could not read the score</h2><p class="err"></p><div class="row"><button class="btn" data-o="x">Close</button><button class="btn" data-o="retry">Try another</button></div>`; $('omS').querySelector('.err').textContent = msg; };
-  const sample = await getSampler();
-  if (!sample) return fail('Reading pictures works when the app is opened from its Claude link. Open the link in the Claude app or at claude.ai and try again.');
-  const lim = await sample.limits().catch(() => null);
-  if (!lim || !lim.images) return fail('Reading pictures is not available here. Open the app from its Claude link and try again.');
+  const sample = window.claude ? await getSampler() : null;
+  const lim = sample ? await sample.limits().catch(() => null) : null;
+  const useClaude = !!(lim && lim.images);
+  if (!useClaude && !gemKey()){ clearInterval(tick); URL.revokeObjectURL(url); return askKey(f); }
   const ctl = photoCtl = new AbortController();
   try {
-    const r = await sample.json(PHOTO_PROMPT, { images: [f], modelTier: 'complex', signal: ctl.signal });
+    const r = useClaude ? await sample.json(PHOTO_PROMPT, { images: [f], modelTier: 'complex', signal: ctl.signal })
+                        : await gemRead(f, ctl.signal);
     clearInterval(tick); photoCtl = null;
     if (!r || r.error || !Array.isArray(r.notes) || !r.notes.length) return fail('No music was found in this picture. Take the photo straight on, in good light, with the whole line of music in the frame.');
     const xml = jsonToMusicXML(r);
@@ -753,7 +819,9 @@ async function photoChosen(f){
   } catch (e) {
     clearInterval(tick); photoCtl = null;
     const c = e && e.code;
-    if (c === 'cancelled') { URL.revokeObjectURL(url); return; }
+    if (c === 'cancelled' || (e && e.name === 'AbortError')) { URL.revokeObjectURL(url); return; }
+    if (c === 'bad_key'){ store.set('gkey', ''); clearInterval(tick); URL.revokeObjectURL(url); askKey(f); const p = $('omS').querySelector('p'); p.className = 'err'; p.textContent = 'That key did not work. Check that it was copied completely, or make a new one.'; return; }
+    if (c === 'no_model' || c === 'gem_failed') return fail('Google\'s free picture reading is busy or not available for this key right now. Wait a minute and try again.');
     fail(c === 'not_granted' ? 'Reading pictures needs your permission. Tap the button again and choose Allow.'
       : c === 'rate_limited' ? 'Too many pictures in a short time. Wait a few minutes and try again.'
       : c === 'image_rejected' ? 'This picture could not be used. Try a JPEG or PNG photo.'
