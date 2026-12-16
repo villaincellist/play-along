@@ -737,35 +737,48 @@ async function gemModels(key){
   return m;
 }
 async function shrinkPhoto(f){                 // phone photos are big: send at most 2400 px, as JPEG
+  const decode = async () => { try { return await createImageBitmap(f); } catch(e){
+      const u = URL.createObjectURL(f); try { const im = new Image(); im.src = u; await im.decode(); return im; } finally { setTimeout(() => URL.revokeObjectURL(u), 1000); } } };
   try {
-    const bmp = await createImageBitmap(f), sc = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
+    const bmp = await decode(), sc = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
     const c = document.createElement('canvas'); c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
     const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
     const b = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.9)); if (b) f = b;
-  } catch(e){}
+  } catch(e){ if (!/^image\/(jpeg|png|webp|heic|heif)$/.test(f.type)){ const x = new Error('image'); x.code = 'image_rejected'; throw x; } }
   const data = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = rej; fr.readAsDataURL(f); });
   return { mime_type: f.type || 'image/jpeg', data };
 }
 async function gemRead(f, signal){
-  // Ask a few free Google models at once; take the best one that answers in time (Google is sometimes busy).
+  // Ask several free Google models at once and take the best answer that arrives in time.
+  // Google's free service is often "busy" (503) for a few seconds, so each model retries a few times.
   const key = gemKey(), img = await shrinkPhoto(f);
-  const plan = [['gemini-4-hydrogen', 45000], ['gemini-3.5-flash', 80000], ['gemini-3.8-flash', 80000], ['gemini-3.1-flash-lite', 60000]];
-  const ask = async (m, ms) => {
+  const plan = [['gemini-4-hydrogen', 50000], ['gemini-3.5-flash', 60000], ['gemini-3.5-flash-lite', 45000], ['gemini-3.1-flash-lite', 45000]];
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const once = async (m, ms) => {
     const one = new AbortController(), onAbort = () => one.abort(); signal.addEventListener('abort', onAbort);
     const tm = setTimeout(() => one.abort(), ms);
     const gc = { responseMimeType: 'application/json', temperature: 0 };
-    if (/3\.[5-9]-flash/.test(m)) gc.thinkingConfig = { thinkingLevel: 'low' };
+    if (/3\.[5-9]-flash$/.test(m)) gc.thinkingConfig = { thinkingLevel: 'low' };
     try {
       const r = await fetch(GEM + 'models/' + m + ':generateContent', { method: 'POST', signal: one.signal,
         headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({ contents: [{ role: 'user', parts: [{ inline_data: img }, { text: PHOTO_PROMPT }] }], generationConfig: gc }) });
       const j = await r.json().catch(() => null);
-      if (!r.ok) return { err: (r.status === 400 || r.status === 401) && /API key/i.test(JSON.stringify(j)) ? 'bad_key' : r.status };
+      if (!r.ok){ console.warn('photo reading', m, r.status, j && j.error && j.error.message); return { err: (r.status === 400 || r.status === 401) && /API key/i.test(JSON.stringify(j)) ? 'bad_key' : r.status }; }
       const txt = ((j && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).filter(p => !p.thought).map(p => p.text || '').join('');
       const t = txt.replace(/^\s*```(?:json)?/i, '').replace(/```\s*$/, '');
       try { return { val: JSON.parse(t), m }; } catch(e){ const a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a >= 0 && b > a) try { return { val: JSON.parse(t.slice(a, b + 1)), m }; } catch(e2){} return { err: 'invalid_json' }; }
-    } catch(e){ return { err: 'timeout' }; }
+    } catch(e){ console.warn('photo reading', m, 'timeout or network', e && e.message); return { err: 'timeout' }; }
     finally { clearTimeout(tm); signal.removeEventListener('abort', onAbort); }
+  };
+  const ask = async (m, ms) => {
+    const end = Date.now() + ms; let res;
+    for (let i = 0; i < 4; i++){
+      res = await once(m, Math.max(5000, end - Date.now()));
+      if (res.val || signal.aborted || !(res.err === 503 || res.err === 500 || res.err === 429 || res.err === 'invalid_json') || Date.now() > end - 6000) return res;
+      await wait(2000 + i * 2000);
+    }
+    return res;
   };
   const runs = plan.map(([m, ms]) => ask(m, ms));
   const errs = [];
@@ -776,7 +789,8 @@ async function gemRead(f, signal){
     errs.push(res.err);
   }
   const x = new Error('busy ' + errs.join(','));
-  x.code = errs.includes('bad_key') ? 'bad_key' : errs.every(e => e === 429) ? 'rate_limited' : errs.includes('invalid_json') ? 'invalid_json' : 'gem_failed';
+  x.code = errs.includes('bad_key') ? 'bad_key' : errs.includes(400) ? 'image_rejected' : errs.includes('invalid_json') ? 'invalid_json' : 'gem_failed';
+  x.detail = errs.join(' ');
   throw x;
 }
 function askKey(f){
@@ -832,7 +846,7 @@ async function photoChosen(f){
     const c = e && e.code;
     if (c === 'cancelled' || (e && e.name === 'AbortError')) { URL.revokeObjectURL(url); return; }
     if (c === 'bad_key' && store.get('gkey', '')){ store.set('gkey', ''); clearInterval(tick); URL.revokeObjectURL(url); return photoChosen(f); }   // a typed key that fails: fall back to the built-in one
-    if (c === 'no_model' || c === 'gem_failed' || c === 'bad_key') return fail('Google\'s free picture reading is busy or not available for this key right now. Wait a minute and try again.');
+    if (c === 'no_model' || c === 'gem_failed' || c === 'bad_key') return fail('Google\'s free picture reading is very busy at this moment. Please tap Try another and choose the same picture again. (' + (e.detail || c) + ')');
     fail(c === 'not_granted' ? 'Reading pictures needs your permission. Tap the button again and choose Allow.'
       : c === 'rate_limited' ? 'Too many pictures in a short time. Wait a few minutes and try again.'
       : c === 'image_rejected' ? 'This picture could not be used. Try a JPEG or PNG photo.'
