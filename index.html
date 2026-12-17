@@ -133,7 +133,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--G);outline-offset:2
   </div>
   <div class="open">
     <button class="btn" id="openBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>Open a score</button>
-    <small>Open a picture of a printed score, take a photo of one with the camera, or open a MusicXML or MIDI file. The xylophone or piano plays exactly its notes. Opened scores stay on this device under "My scores".</small>
+    <small>Open a picture of a printed score, take a photo of one with the camera, or open a MusicXML or MIDI file. The xylophone or piano plays exactly its notes. Opened scores stay on this device under "My scores". Tap the share arrow next to one to send it to your students: their phone, tablet or laptop gets the same song.</small>
     <div class="mine" id="mine"></div>
   </div>
   <input type="file" id="file" accept=".musicxml,.xml,.mxl,.mid,.midi,application/vnd.recordare.musicxml+xml,audio/midi" hidden>
@@ -150,6 +150,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--G);outline-offset:2
     <button class="btn" id="back" aria-label="Back to the song list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="ttl"><h1 id="sTitle">Song</h1><div id="sSub"></div></div>
     <button class="btn play" id="play"><svg viewBox="0 0 24 24" fill="currentColor" id="pIcon"><path d="M7 4.5v15l13-7.5z"/></svg><span class="t" id="pTxt">Play</span></button>
+    <button class="btn" id="shareBtn" hidden aria-label="Share this song with students"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg><span class="hide-s">Share</span></button>
     <button class="btn" id="openBtn2" aria-label="Open a score"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg><span class="hide-s">Open score</span></button>
     <div class="seg" role="group" aria-label="Speed">
       <button id="spPrac" aria-pressed="false">Practice</button><button id="spSlow" aria-pressed="true">Slow</button><button id="spNorm" aria-pressed="false">Normal</button>
@@ -618,6 +619,7 @@ let routeSeq = 0;
 async function route(){
   const seq = ++routeSeq;
   if (playing) stop(true);
+  if (location.hash.startsWith('#score=')){ await importShared(location.hash.slice(7)); return; }
   const m = location.hash.match(/^#song-(\d+)$/), mm = location.hash.match(/^#my-([a-z0-9]+)$/);
   let s = m && SONGS.find(x => x.n === +m[1]);
   if (mm){
@@ -626,7 +628,7 @@ async function route(){
     if (seq !== routeSeq) return;
   }
   if (!s){ song = null; $('player').hidden = true; $('list').hidden = false; document.title = 'Xylophone Play-Along'; renderMine(); return; }
-  song = s; posBeat = 0; $('list').hidden = true; $('player').hidden = false; $('panel').hidden = true;
+  song = s; posBeat = 0; $('shareBtn').hidden = !s.custom; $('list').hidden = true; $('player').hidden = false; $('panel').hidden = true;
   $('sTitle').textContent = s.custom ? s.title : `${s.n}. ${s.title}`;
   document.title = $('sTitle').textContent;
   syncSpeed(); updVBar(); showMsg('Press Play. The beat counts you in first.');
@@ -687,12 +689,52 @@ function alertBox(t){ $('levels').insertAdjacentHTML('beforebegin', ''); showMsg
 function myList(){ return store.get('my', []); }
 function renderMine(){
   const L = myList();
-  $('mine').innerHTML = L.length ? '<h2 style="font-size:20px;flex-basis:100%;margin-top:8px">My scores</h2>' + L.map(e => `<span style="display:inline-flex;align-items:center;gap:4px"><button class="tile on" data-my="${esc(e.id)}"><b style="background:${COL.G};color:#23233a">♪</b><span>${esc(e.title)}</span></button><button class="del" data-del="${esc(e.id)}" aria-label="Remove ${esc(e.title)}">×</button></span>`).join('') : '';
+  $('mine').innerHTML = L.length ? '<h2 style="font-size:20px;flex-basis:100%;margin-top:8px">My scores</h2>' + L.map(e => `<span style="display:inline-flex;align-items:center;gap:4px"><button class="tile on" data-my="${esc(e.id)}"><b style="background:${COL.G};color:#23233a">♪</b><span>${esc(e.title)}</span></button><button class="del" data-share="${esc(e.id)}" aria-label="Share ${esc(e.title)}" title="Share with students">${SHARE_IC}</button><button class="del" data-del="${esc(e.id)}" aria-label="Remove ${esc(e.title)}">×</button></span>`).join('') : '';
 }
 $('mine').addEventListener('click', e => {
+  const sh = e.target.closest('[data-share]'); if (sh){ const en = myList().find(x => x.id === sh.dataset.share); if (en) shareScore(en); return; }
   const d = e.target.closest('[data-del]'); if (d){ store.set('my', myList().filter(x => x.id !== d.dataset.del)); renderMine(); return; }
   const t = e.target.closest('[data-my]'); if (t) location.hash = 'my-' + t.dataset.my;
 });
+
+/* ---- Share an opened score: the whole score travels inside the link, so it shows up on any phone, tablet or laptop ---- */
+const SHARE_IC = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg>';
+const shareBase = () => IN_CLAUDE ? SITE : location.origin + location.pathname;
+const b64u = u => { let b = ''; for (let i = 0; i < u.length; i += 8192) b += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const unb64u = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+async function zipText(txt){
+  if (!window.CompressionStream) return 'j' + b64u(new TextEncoder().encode(txt));
+  const st = new Blob([txt]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  return 'z' + b64u(new Uint8Array(await new Response(st).arrayBuffer()));
+}
+async function unzipText(t){
+  const u = unb64u(t.slice(1));
+  if (t[0] === 'j') return new TextDecoder().decode(u);
+  const st = new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return await new Response(st).text();
+}
+function scoreId(e){ let h = 5381; const s = e.kind + e.data; for (let i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) >>> 0; return 'x' + h.toString(36); }
+async function shareScore(e){
+  const url = shareBase() + '#score=' + await zipText(JSON.stringify({ t: e.title, k: e.kind, d: e.data }));
+  const title = e.title + ' · Xylophone Play-Along';
+  if (navigator.share){ try { await navigator.share({ title, text: 'Practise "' + e.title + '" on the xylophone:', url }); return; } catch(err){ if (err && err.name === 'AbortError') return; } }
+  let ok = false; try { await navigator.clipboard.writeText(url); ok = true; } catch(err){}
+  $('omS').innerHTML = `<h2 id="omT">Share "${esc(e.title)}"</h2><p>${ok ? 'The link is copied. Paste it into a message, email or your class chat.' : 'Copy this link and send it to your students.'} Whoever opens it gets this song on their device, under My scores.</p>
+    <textarea readonly style="width:100%;height:90px;font-size:12px;border-radius:10px;border:2px solid var(--line);padding:8px;background:var(--bg);color:var(--ink)">${esc(url)}</textarea>
+    <div class="row"><button class="btn" data-v="copy">Copy link</button><button class="btn" data-v="x">Done</button></div>`;
+  $('om').hidden = false; const ta = $('omS').querySelector('textarea'); ta.focus(); ta.select();
+  $('omS').querySelector('[data-v=copy]').onclick = async () => { ta.select(); try { await navigator.clipboard.writeText(url); } catch(err){ try { document.execCommand('copy'); } catch(e2){} } $('omS').querySelector('[data-v=copy]').textContent = 'Copied'; };
+}
+async function importShared(t){
+  let e = null;
+  try { const o = JSON.parse(await unzipText(t)); e = { title: String(o.t || 'Shared score').slice(0, 80), kind: ['xml', 'mxl', 'midi'].includes(o.k) ? o.k : 'xml', data: String(o.d || '') }; } catch(err){ console.error(err); }
+  if (!e || !e.data){ history.replaceState(null, '', location.pathname + location.search); route(); alertBox('This shared link is not complete. Ask for the link again.'); return; }
+  e.id = scoreId(e);
+  const L = myList().filter(x => x.id !== e.id); L.unshift(e); store.set('my', L.slice(0, 20));
+  if (!myList().some(x => x.id === e.id)) tempScores[e.id] = e;
+  location.replace(location.pathname + location.search + '#my-' + e.id);   // keeps the long link out of the history
+}
+$('shareBtn').onclick = () => { if (!song || !song.custom) return; const e = myList().find(x => x.id === song.id) || tempScores[song.id]; if (e) shareScore(e); };
 // ---- Open score: file, picture or camera ----
 const IC = {
   file: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6"/><path d="M10 17V12l4-1v5"/><circle cx="9" cy="17" r="1.4"/><circle cx="13" cy="16" r="1.4"/></svg>',
