@@ -807,13 +807,13 @@ async function gemRead(f, signal){
   // Ask several free Google models at once and take the best answer that arrives in time.
   // Google's free service is often "busy" (503) for a few seconds, so each model retries a few times.
   const key = gemKey(), img = await shrinkPhoto(f);
-  const plan = [['gemini-4-hydrogen', 40000], ['gemini-3.5-flash', 40000], ['gemini-3.5-flash-lite', 40000], ['gemini-3.1-flash-lite', 40000]];
+  const plan = [['gemini-4-hydrogen', 100000], ['gemini-3.5-flash', 100000], ['gemini-3.8-flash', 100000], ['gemini-3.5-flash-lite', 60000], ['gemini-3.1-flash-lite', 60000]];   // strong readers first; the lite ones only if Google keeps the strong ones busy
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const once = async (m, ms) => {
     const one = new AbortController(), onAbort = () => one.abort(); signal.addEventListener('abort', onAbort);
     const tm = setTimeout(() => one.abort(), ms);
     const gc = { responseMimeType: 'application/json', temperature: 0 };
-    if (/3\.[5-9]-flash$/.test(m)) gc.thinkingConfig = { thinkingLevel: 'low' };
+    if (/3\.[5-9]-flash$/.test(m)) gc.thinkingConfig = { thinkingLevel: 'low' };   // more thinking takes minutes
     try {
       const r = await fetch(GEM + 'models/' + m + ':generateContent', { method: 'POST', signal: one.signal,
         headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
@@ -835,15 +835,43 @@ async function gemRead(f, signal){
     }
     return res;
   };
+  const fixPickup = v => {      // a short first bar that the reader forgot to call a pickup
+    const t = Array.isArray(v.time) ? v.time : [4, 4], bar = (parseInt(t[0]) || 4) * 4 / ([1, 2, 4, 8, 16].includes(parseInt(t[1])) ? parseInt(t[1]) : 4);
+    if (parseFloat(v.pickup) > 0) return v;
+    const tot = v.notes.reduce((a, n) => a + (parseFloat(n && n.d) || 0), 0), rem = Math.round((tot % bar) * 1000) / 1000;
+    if (rem > 0.01 && bar - rem > 0.01){ const a = Object.assign({}, v, { pickup: rem }); if (fit(a) > fit(v)) return a; }
+    return v;
+  };
+  const fit = v => {            // share of bar lines the reading lands on exactly (missing rests or dots break this)
+    if (Array.isArray(v.barSums) && v.barSums.length > 1){
+      const t0 = Array.isArray(v.time) ? v.time : [4, 4], full = (parseInt(t0[0]) || 4) * 4 / ([1, 2, 4, 8, 16].includes(parseInt(t0[1])) ? parseInt(t0[1]) : 4);
+      const mid = v.barSums.slice(1, -1); return mid.length ? mid.filter(x => Math.abs(x - full) < 0.02).length / mid.length : 1;
+    }
+    const t = Array.isArray(v.time) ? v.time : [4, 4], bar = (parseInt(t[0]) || 4) * 4 / ([1, 2, 4, 8, 16].includes(parseInt(t[1])) ? parseInt(t[1]) : 4);
+    let pos = 0, next = (parseFloat(v.pickup) > 0 && parseFloat(v.pickup) < bar) ? parseFloat(v.pickup) : bar, hit = 0, all = 0, prevTie = false;
+    for (const n of v.notes){ const d = parseFloat(n && n.d) || 0, end = pos + d;
+      while (end > next + 2e-2){ all++; if (prevTie || n.tie) hit++; next += bar; }      // a note across the bar line only counts if tied
+      if (Math.abs(end - next) < 2e-2){ all++; hit++; next += bar; }
+      pos = end; prevTie = !!(n && n.tie); }
+    return all ? hit / all : 0;
+  };
   const runs = plan.map(([m, ms]) => ask(m, ms));
-  const errs = [];
+  const errs = []; let best = null;
   for (const p of runs){                           // in order of quality: wait for the better one first
     const res = await p;
     if (signal.aborted){ const x = new Error('stop'); x.name = 'AbortError'; throw x; }
-    const v = res.val;
-    if (v && !v.error && Array.isArray(v.notes) && v.notes.filter(n => n && n.p && n.p !== 'r').length >= 2){ store.set('gmodel', res.m); return v; }
+    const v0 = res.val && !res.val.error ? fromBars(res.val) : res.val;
+    const v = v0 && !v0.error && Array.isArray(v0.notes) ? (v0.barSums ? v0 : fixPickup(v0)) : v0;
+    if (v && !v.error && Array.isArray(v.notes) && v.notes.filter(n => n && n.p && n.p !== 'r').length >= 2){
+      const f = fit(v); console.info('photo reading', res.m, 'bars that add up', Math.round(f * 100) + '%');
+      if (f >= 0.9 && !/lite/.test(res.m)){ store.set('gmodel', res.m); return v; }
+      if (/lite/.test(res.m) && best && best.f >= 0.6) continue;              // a strong reader's answer beats a lite one
+      if (!best || f > best.f) best = { v, f, m: res.m };                    // keep it, but see if another reading is more exact
+      continue;
+    }
     errs.push(v ? 'no_music' : res.err);        // a model that saw no music: ask the next one instead of giving up
   }
+  if (best){ store.set('gmodel', best.m); return best.v; }
   const x = new Error('busy ' + errs.join(','));
   x.code = errs.every(e => e === 'no_music') ? 'no_music' : errs.includes('bad_key') ? 'bad_key' : errs.includes(400) ? 'image_rejected' : errs.includes('invalid_json') ? 'invalid_json' : 'gem_failed';
   x.detail = errs.join(' ');
@@ -861,20 +889,45 @@ function askKey(f){
 const PHOTO_PROMPT = `The image is a photo or scan of printed sheet music. Read it like a careful musician and write down the music exactly as printed, so a computer can play it.
 
 Rules:
-- Put the top staff (the melody, usually treble clef) in "notes". If the music has a second, lower staff (bass clef / left hand), put that staff in "bass" in the same format; it will be played softly as accompaniment. If there is only one staff, leave "bass" out. If there are several systems (lines), read them all in order, left to right, top to bottom.
+- Copy the music BAR BY BAR, exactly as the printed barlines divide it: "bars" is a list with one entry per printed bar, in order, and each entry is the list of notes and rests of that bar. The first entry is whatever stands before the first barline (a short pickup bar stays short). Never move a note across a barline.
+- Put the top staff (the melody, usually treble clef) in "bars". If the music has a second, lower staff (bass clef / left hand), put that staff in "bassBars" in the same format, bar for bar; it will be played softly as accompaniment. If there is only one staff, leave "bass" out. If there are several systems (lines), read them all in order, left to right, top to bottom.
 - Read the clef, key signature and time signature. Apply the key signature and any accidentals in the bar (an accidental lasts to the end of its bar) and write each pitch with its real accidental, e.g. "F#4", "Bb3". Middle C is C4.
 - Durations are in quarter-note beats: whole 4, dotted half 3, half 2, dotted quarter 1.5, quarter 1, dotted eighth 0.75, eighth 0.5, sixteenth 0.25, eighth-note triplet 0.3333, quarter-note triplet 0.6667.
-- A rest is {"p":"r","d":...}. A chord is "p": ["C4","E4"]. Tied notes: put "tie": true on the first note of the tie.
+- RESTS ARE MUSIC: write every printed rest as its own item {"p":"r","d":...} in its exact place (whole rest 4 or a full bar, half rest 2, quarter rest 1, eighth rest 0.5, sixteenth rest 0.25, dotted rests 1.5 times as long). Never skip a rest, never merge it into a note, never invent one. A thick bar with a number above it is that many full bars of rest.
+- Write exactly what is printed: never guess, fill in, simplify or "fix" notes or rhythm.
+- Pitch: count lines and spaces from the clef, ledger lines included; apply the key signature in every octave. A treble clef with a small 8 under it (guitar) is still read as treble clef.
+- A rhythm dot sits just RIGHT of its notehead at the same height; a dot above or below a head is staccato and does not change the length.
+- A tie joins two neighbouring notes of the SAME pitch; an arc over different pitches is a slur (no tie).
+- Small notes (grace notes, cue notes) are not played: leave them out. Ignore fingering numbers, chord names and chord diagrams, pencil marks, page numbers and copyright lines.
+- If ONE staff holds two voices (stems up and stems down, e.g. guitar music), the upper voice goes in "bars" and the lower voice in "bassBars".
+- A chord is "p": ["C4","E4"]. Tied notes: put "tie": true on the first note of the tie.
+- Printed marks on a note, only where printed: "dyn" for a dynamic under or over it ("pp","p","mp","mf","f","ff","sf","sfz","fp"), "art" for articulations (any of "staccato","accent","tenuto","marcato","staccatissimo"), "fermata": true, "orn": "trill" or "mordent" or "turn", "slur": "start" or "stop" on the first and last note of a slur, "hairpin": "cresc" or "dim" on the note where a hairpin starts and "stop" where it ends.
+- Repeat signs: "rs": true on the first note after a start-repeat sign |: and "re": true on the last note before an end-repeat sign :|. "fine": true on the last note of the piece if the final barline is printed.
 - If a lyric syllable is printed under a note, put it in "l". If the syllable continues a word on the next note, end it with "-" (e.g. "sun-", "ny").
-- If the first bar is a pickup (shorter than a full bar), give its length in beats as "pickup".
 - "tempo" is always in QUARTER notes per minute, even in 3/8 or 6/8 (eighth = 120 means tempo 60). Use a printed metronome mark if there is one, otherwise choose a sensible tempo for the style.
 - Durations are always in quarter-note beats, also in 3/8 or 6/8 (a 3/8 bar holds 1.5 beats).
-- The note durations in each bar must add up to the time signature.
+- The note AND rest durations in each bar must add up to the time signature (check each bar; a short bar usually means a missed rest or dot - look at the picture again).
 - If the image does not show sheet music, reply {"error":"no music"}.
 
 Reply with only one JSON object, like:
-{"title":"Song title or empty","clef":"treble","key":0,"time":[4,4],"tempo":96,"pickup":0,"notes":[{"p":"C4","d":1,"l":"Hel-"},{"p":"D4","d":1,"l":"lo"},{"p":"r","d":2}],"bass":[{"p":["C3","G3"],"d":2},{"p":"G2","d":2}]}
+{"title":"Song title or empty","clef":"treble","key":0,"time":[4,4],"tempo":96,"bars":[[{"p":"r","d":0.5},{"p":"G4","d":0.5}],[{"p":"C5","d":1,"l":"Hel-","dyn":"mf","slur":"start"},{"p":"D5","d":1,"l":"lo","slur":"stop","art":["staccato"]},{"p":"r","d":2}]],"bassBars":[[{"p":"r","d":1}],[{"p":["C3","G3"],"d":2},{"p":"G2","d":2}]]}
 "key" is the number of sharps (positive) or flats (negative).`;
+// Bars as printed -> flat note lists + pickup (the converter splits bars itself); older flat answers pass through
+function fromBars(r){
+  if (!r || typeof r !== 'object') return r;
+  const flat = B => B.flatMap(b => Array.isArray(b) ? b : b && Array.isArray(b.notes) ? b.notes : []);
+  const t = Array.isArray(r.time) ? r.time : [4, 4], bar = (parseInt(t[0]) || 4) * 4 / ([1, 2, 4, 8, 16].includes(parseInt(t[1])) ? parseInt(t[1]) : 4);
+  const len = b => (Array.isArray(b) ? b : []).reduce((a, n) => a + (parseFloat(n && n.d) || 0), 0);
+  if (Array.isArray(r.bars) && r.bars.length){
+    const first = len(r.bars[0]);
+    r.notes = flat(r.bars); r.pickup = first > 0.01 && first < bar - 0.01 && r.bars.length > 1 ? first : 0;
+    r.barSums = r.bars.map(len);
+  }
+  if (Array.isArray(r.bassBars) && r.bassBars.length){
+    r.bass = flat(r.bassBars);
+  }
+  return r;
+}
 async function photoChosen(f){
   if (!f) return;
   const url = URL.createObjectURL(f);
@@ -889,7 +942,7 @@ async function photoChosen(f){
   if (!useClaude && !gemKey()){ clearInterval(tick); URL.revokeObjectURL(url); return askKey(f); }
   const ctl = photoCtl = new AbortController();
   try {
-    const r = useClaude ? await sample.json(PHOTO_PROMPT, { images: [f], modelTier: 'complex', signal: ctl.signal })
+    const r = useClaude ? fromBars(await sample.json(PHOTO_PROMPT, { images: [f], modelTier: 'complex', signal: ctl.signal }))
                         : await gemRead(f, ctl.signal);
     clearInterval(tick); photoCtl = null;
     if (!r || r.error || !Array.isArray(r.notes) || !r.notes.length) return fail('No music was found in this picture. Take the photo straight on, in good light, with the whole line of music in the frame.');
@@ -933,23 +986,46 @@ function jsonToMusicXML(r){
   for (const n of list){
     let d = Math.round((parseFloat(n.d) || 0) * DIV); if (d <= 0) continue;
     const ps = n.p === 'r' || n.p == null ? null : (Array.isArray(n.p) ? n.p : [n.p]).map(pitch);
-    ev.push({ d, ps, l: n.l ? String(n.l) : '', tie: !!n.tie });
+    ev.push({ d, ps, l: n.l ? String(n.l) : '', tie: !!n.tie, n });
   }
   if (first && !ev.some(e => e.ps)) throw new Error('no notes');
-  let out = '', mNo = 1, pos = 0, cap = pickup || bar, body = '', tieIn = false;
+  let out = '', mNo = 1, pos = 0, cap = pickup || bar, body = '', tieIn = false, repStart = false, repEnd = false;
   const attrs = `<attributes><divisions>${DIV}</divisions><key><fifths>${key}</fifths></key><time><beats>${num}</beats><beat-type>${den}</beat-type></time><clef><sign>${bass ? 'F' : 'G'}</sign><line>${bass ? 4 : 2}</line></clef></attributes>${first ? `<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${Math.round(tempo)}</per-minute></metronome></direction-type><sound tempo="${Math.round(tempo)}"/></direction>` : ''}`;
-  const closeBar = () => { out += `<measure number="${pickup && mNo === 1 ? 0 : mNo - (pickup ? 1 : 0)}"${pickup && mNo === 1 ? ' implicit="yes"' : ''}>${mNo === 1 ? attrs : ''}${body}</measure>`; mNo++; body = ''; pos = 0; cap = bar; };
-  const noteXML = (e, d, typ, dot, trip, tStart, tStop, lyr) => (e.ps || [null]).map((p, i) => {
+  const closeBar = (last) => { out += `<measure number="${pickup && mNo === 1 ? 0 : mNo - (pickup ? 1 : 0)}"${pickup && mNo === 1 ? ' implicit="yes"' : ''}>${repStart ? '<barline location="left"><bar-style>heavy-light</bar-style><repeat direction="forward"/></barline>' : ''}${mNo === 1 ? attrs : ''}${body}${repEnd ? '<barline location="right"><bar-style>light-heavy</bar-style><repeat direction="backward"/></barline>' : last ? '<barline location="right"><bar-style>light-heavy</bar-style></barline>' : ''}</measure>`; mNo++; body = ''; pos = 0; cap = bar; repStart = repEnd = false; };
+  const DYN = ['ppp','pp','p','mp','mf','f','ff','fff','sf','sfz','fp','fz','sffz'], ART = { staccato: 'staccato', accent: 'accent', tenuto: 'tenuto', marcato: 'strong-accent', staccatissimo: 'staccatissimo' };
+  const marks = (n, firstSeg, lastSeg) => {        // printed marks of one note, MusicXML <notations> parts
+    if (!n) return '';
+    let x = '';
+    const art = (Array.isArray(n.art) ? n.art : n.art ? [n.art] : []).map(a => ART[String(a).toLowerCase()]).filter(Boolean);
+    if (firstSeg && art.length) x += '<articulations>' + art.map(a => `<${a}/>`).join('') + '</articulations>';
+    if (firstSeg && n.orn && /^(trill|mordent|turn)$/.test(n.orn)) x += `<ornaments><${n.orn === 'trill' ? 'trill-mark' : n.orn}/></ornaments>`;
+    if (lastSeg && n.fermata) x += '<fermata type="upright"/>';
+    if (firstSeg && n.slur === 'start') x += '<slur type="start" number="1"/>';
+    if (lastSeg && n.slur === 'stop') x += '<slur type="stop" number="1"/>';
+    return x;
+  };
+  const dirs = n => {                              // dynamics and hairpins go before the note
+    if (!n) return '';
+    let x = '';
+    const dy = String(n.dyn || '').toLowerCase(); if (DYN.includes(dy)) x += `<direction placement="below"><direction-type><dynamics><${dy}/></dynamics></direction-type></direction>`;
+    if (n.hairpin === 'cresc' || n.hairpin === 'dim') x += `<direction placement="below"><direction-type><wedge type="${n.hairpin === 'cresc' ? 'crescendo' : 'diminuendo'}"/></direction-type></direction>`;
+    if (n.hairpin === 'stop') x += '<direction placement="below"><direction-type><wedge type="stop"/></direction-type></direction>';
+    return x;
+  };
+  const noteXML = (e, d, typ, dot, trip, tStart, tStop, lyr, firstSeg, lastSeg) => (e.ps || [null]).map((p, i) => {
     let x = '<note>' + (i ? '<chord/>' : '') + (p ? `<pitch><step>${p.step}</step>${p.alt ? `<alter>${p.alt}</alter>` : ''}<octave>${p.oct}</octave></pitch>` : '<rest/>') + `<duration>${d}</duration>`;
     if (p && tStop) x += '<tie type="stop"/>'; if (p && tStart) x += '<tie type="start"/>';
     x += '<voice>1</voice>' + (typ ? `<type>${typ}</type>` : '') + (dot ? '<dot/>' : '');
     if (trip) x += '<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification>';
-    if (p && (tStart || tStop)) x += `<notations>${tStop ? '<tied type="stop"/>' : ''}${tStart ? '<tied type="start"/>' : ''}</notations>`;
+    const mk = i === 0 ? marks(e.n, firstSeg, lastSeg) : '';
+    if ((p && (tStart || tStop)) || mk) x += `<notations>${p && tStop ? '<tied type="stop"/>' : ''}${p && tStart ? '<tied type="start"/>' : ''}${mk}</notations>`;
     if (lyr && i === 0){ const t = lyr.replace(/^-|-$/g, ''); x += `<lyric number="1"><syllabic>${lyr.endsWith('-') ? (lyr.startsWith('-') ? 'middle' : 'begin') : lyr.startsWith('-') ? 'end' : 'single'}</syllabic><text>${xe(t)}</text></lyric>`; }
     return x + '</note>';
   }).join('');
   for (const e of ev){
     let left = e.d, first = true;
+    if (e.n && e.n.rs && pos === 0) repStart = true;
+    body += dirs(e.n);
     while (left > 0){
       const room = cap - pos, take = Math.min(left, room);
       const segs = parts(take);
@@ -957,16 +1033,17 @@ function jsonToMusicXML(r){
         const lastSeg = left - take === 0 && k === segs.length - 1;
         const tStop = (first && k === 0) ? tieIn : true;
         const tStart = !lastSeg || (lastSeg && e.tie);
-        body += noteXML(e, d, typ, dot, trip, e.ps ? tStart : false, e.ps ? tStop : false, first && k === 0 ? e.l : '');
+        body += noteXML(e, d, typ, dot, trip, e.ps ? tStart : false, e.ps ? tStop : false, first && k === 0 ? e.l : '', first && k === 0, lastSeg);
       });
       first = false; left -= take; pos += take;
-      if (pos >= cap) closeBar();
+      if (left === 0 && e.n && e.n.re) repEnd = true;
+      if (pos >= cap) closeBar(e === ev[ev.length - 1] && left === 0);
     }
     tieIn = !!(e.tie && e.ps);
   }
   if (pos > 0){ // fill the last bar with a rest
-    const rest = cap - pos; for (const [d, typ, dot, trip] of parts(rest)) body += noteXML({ ps: null }, d, typ, dot, trip, false, false, '');
-    closeBar();
+    const rest = cap - pos; for (const [d, typ, dot, trip] of parts(rest)) body += noteXML({ ps: null }, d, typ, dot, trip, false, false, '', false, false);
+    closeBar(true);
   }
   return out;
   };
