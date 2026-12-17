@@ -807,7 +807,7 @@ async function gemRead(f, signal){
   // Ask several free Google models at once and take the best answer that arrives in time.
   // Google's free service is often "busy" (503) for a few seconds, so each model retries a few times.
   const key = gemKey(), img = await shrinkPhoto(f);
-  const plan = [['gemini-4-hydrogen', 50000], ['gemini-3.5-flash', 60000], ['gemini-3.5-flash-lite', 45000], ['gemini-3.1-flash-lite', 45000]];
+  const plan = [['gemini-4-hydrogen', 40000], ['gemini-3.5-flash', 40000], ['gemini-3.5-flash-lite', 40000], ['gemini-3.1-flash-lite', 40000]];
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const once = async (m, ms) => {
     const one = new AbortController(), onAbort = () => one.abort(); signal.addEventListener('abort', onAbort);
@@ -840,11 +840,12 @@ async function gemRead(f, signal){
   for (const p of runs){                           // in order of quality: wait for the better one first
     const res = await p;
     if (signal.aborted){ const x = new Error('stop'); x.name = 'AbortError'; throw x; }
-    if (res.val){ store.set('gmodel', res.m); return res.val; }
-    errs.push(res.err);
+    const v = res.val;
+    if (v && !v.error && Array.isArray(v.notes) && v.notes.filter(n => n && n.p && n.p !== 'r').length >= 2){ store.set('gmodel', res.m); return v; }
+    errs.push(v ? 'no_music' : res.err);        // a model that saw no music: ask the next one instead of giving up
   }
   const x = new Error('busy ' + errs.join(','));
-  x.code = errs.includes('bad_key') ? 'bad_key' : errs.includes(400) ? 'image_rejected' : errs.includes('invalid_json') ? 'invalid_json' : 'gem_failed';
+  x.code = errs.every(e => e === 'no_music') ? 'no_music' : errs.includes('bad_key') ? 'bad_key' : errs.includes(400) ? 'image_rejected' : errs.includes('invalid_json') ? 'invalid_json' : 'gem_failed';
   x.detail = errs.join(' ');
   throw x;
 }
@@ -900,6 +901,7 @@ async function photoChosen(f){
     clearInterval(tick); photoCtl = null;
     const c = e && e.code;
     if (c === 'cancelled' || (e && e.name === 'AbortError')) { URL.revokeObjectURL(url); return; }
+    if (c === 'no_music') return fail('No music was found in this picture. Take the photo straight on, in good light, with the whole line of music in the frame.');
     if (c === 'bad_key' && store.get('gkey', '')){ store.set('gkey', ''); clearInterval(tick); URL.revokeObjectURL(url); return photoChosen(f); }   // a typed key that fails: fall back to the built-in one
     if (c === 'no_model' || c === 'gem_failed' || c === 'bad_key') return fail('Google\'s free picture reading is very busy at this moment. Please tap Try another and choose the same picture again. (' + (e.detail || c) + ')');
     fail(c === 'not_granted' ? 'Reading pictures needs your permission. Tap the button again and choose Allow.'
