@@ -26,6 +26,7 @@ jobs:
             [ "$code" = 200 ] || head -c 1500 out/$n.mxl
           done
           docker logs omr 2>&1 | tail -20
+          python3 omr/test/check.py out
       - uses: actions/upload-artifact@v4
         with:
           name: results
