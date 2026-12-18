@@ -1,7 +1,7 @@
 # Free score scanner (Audiveris) for the play-along web app. Listens on 7860 (Hugging Face Spaces default).
 FROM ubuntu:24.04
 ENV DEBIAN_FRONTEND=noninteractive
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl python3 fontconfig fonts-dejavu-core \
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl python3 python3-pil fontconfig fonts-dejavu-core \
       libfreetype6 libxrender1 libxtst6 libxi6 libasound2t64 tesseract-ocr tesseract-ocr-eng && rm -rf /var/lib/apt/lists/*
 ARG AUDIVERIS_TAG=5.9.0
 RUN url=https://github.com/Audiveris/audiveris/releases/download/${AUDIVERIS_TAG}/Audiveris-${AUDIVERIS_TAG}-ubuntu24.04-x86_64.deb \

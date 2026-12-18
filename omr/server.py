@@ -9,6 +9,17 @@ MAX = 25 * 1024 * 1024
 LOCK = threading.Lock()
 EXT = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/tiff": ".tif", "application/pdf": ".pdf"}
 
+def enlarge(path):
+    # small photos read much better enlarged (tested: a blurred 1550 px page went from 1 to 6 of 6 bars right)
+    try:
+        from PIL import Image, ImageOps
+        im = ImageOps.exif_transpose(Image.open(path)).convert("L"); big = max(im.size)
+        if big >= 2600: return path
+        f = min(2.5, 2600 / big); im = im.resize((round(im.width * f), round(im.height * f)), Image.LANCZOS)
+        p2 = path.rsplit(".", 1)[0] + "_big.png"; im.save(p2); return p2
+    except Exception:
+        return path
+
 class H(http.server.BaseHTTPRequestHandler):
     def cors(self):
         self.send_header("Access-Control-Allow-Origin", "*")
@@ -34,6 +45,7 @@ class H(http.server.BaseHTTPRequestHandler):
             try:
                 src = os.path.join(work, "score" + ext); out = os.path.join(work, "out")
                 open(src, "wb").write(data); os.makedirs(out)
+                if ext != ".pdf": src = enlarge(src)
                 p = subprocess.run([AUDIVERIS, "-batch", "-export", "-output", out, "--", src],
                                    capture_output=True, timeout=240, text=True)
                 mxl = sorted(glob.glob(os.path.join(out, "**", "*.mxl"), recursive=True))
