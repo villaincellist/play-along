@@ -93,7 +93,9 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--G);outline-offset:2
 @media (orientation:portrait){#ck .ckb{grid-template-columns:1fr;grid-template-rows:1fr 1fr}#ck.nopic .ckb{grid-template-rows:1fr}}
 #ckPic{position:relative;overflow:auto;background:#fff;--z:1;border-right:2px solid var(--line)}#ckPic img{display:block;width:calc(100% * var(--z))}
 #ckPic .zm{position:sticky;top:6px;left:6px;z-index:2;display:flex;gap:6px;width:max-content;height:0}#ckPic .zm .btn{min-width:44px}
-#ckScore{overflow:auto;background:#fff;color:#000}#ckScoreIn{min-height:100%;cursor:pointer}#ckScoreIn .cksel path,#ckScoreIn .cksel ellipse{fill:#e12328!important;stroke:#e12328!important}
+#ckPic,#ckScore{min-height:0;min-width:0;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}#ckScore{overflow:auto;background:#fff;color:#000;position:relative}
+.cklab{position:sticky;top:6px;float:right;margin:6px 8px 0 0;z-index:2;background:var(--ink);color:var(--bg);font:700 13px Nunito,sans-serif;padding:4px 10px;border-radius:99px;opacity:.85;pointer-events:none}
+@media (orientation:portrait){#ckPic{border-right:0;border-bottom:3px solid var(--line)}}#ckScoreIn{min-height:100%;cursor:pointer}#ckScoreIn .cksel path,#ckScoreIn .cksel ellipse{fill:#e12328!important;stroke:#e12328!important}
 #ckEd{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;border-top:2px solid var(--line);background:var(--card)}#ckEd[hidden]{display:none}#ckEd b{min-width:48px;font-size:18px}#ckEd .btn{min-height:44px}#ckEd .btn[aria-pressed=true]{background:var(--acc);color:#fff}
 #om{position:fixed;inset:0;z-index:50;background:rgb(10 12 30/.45);display:grid;place-items:center;padding:16px}
 #om[hidden]{display:none}
@@ -109,6 +111,8 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--G);outline-offset:2
 #om .spin{width:26px;height:26px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--acc);animation:sp 1s linear infinite;flex:none}
 @keyframes sp{to{transform:rotate(360deg)}}
 #om img{max-width:100%;max-height:28vh;border-radius:10px;margin-top:12px;display:block}
+#om .sh:has(#omImg){width:min(660px,100%);padding:27px;border-radius:24px}#om .sh:has(#omImg) h2{font-size:33px;margin-bottom:10px}#om .sh:has(#omImg) .wait{font-size:24px;gap:18px}
+#om .sh:has(#omImg) .spin{width:39px;height:39px;border-width:6px}#om .sh:has(#omImg) img{max-height:48vh;margin:18px auto 0}#om .sh:has(#omImg) .btn{font-size:22px;min-height:60px;padding:0 26px}
 #om .err{color:var(--acc);font-weight:700;margin-top:10px}
 #om .steps{margin:0 0 4px;padding-left:22px;display:grid;gap:6px;font-size:15px}
 .open .btn{background:var(--ink);color:var(--bg);border-color:var(--ink);padding:0 16px}
@@ -155,7 +159,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--G);outline-offset:2
 
 <div id="ck" hidden role="dialog" aria-label="Check the notes">
   <header><h2>Check the notes</h2><span id="ckNote"></span><span class="sp"></span><button class="btn" id="ckClose">Close</button><button class="btn pri" id="ckSave" disabled>Keep my fixes</button></header>
-  <div class="ckb"><div id="ckPic"><div class="zm"><button class="btn" id="ckZout" aria-label="Smaller photo">−</button><button class="btn" id="ckZin" aria-label="Bigger photo">+</button></div><img id="ckPicImg" alt="Your photo of the score"></div><div id="ckScore"><div id="ckScoreIn"></div></div></div>
+  <div class="ckb"><div id="ckPic"><div class="zm"><button class="btn" id="ckZout" aria-label="Smaller photo">−</button><button class="btn" id="ckZin" aria-label="Bigger photo">+</button></div><span class="cklab">Your photo</span><img id="ckPicImg" alt="Your photo of the score"></div><div id="ckScore"><span class="cklab">What the app read</span><div id="ckScoreIn"></div></div></div>
   <div id="ckEd" hidden><b id="ckWhat"></b>
     <button class="btn np" data-k="up" aria-label="One step higher">▲ Higher</button><button class="btn np" data-k="down" aria-label="One step lower">▼ Lower</button>
     <button class="btn np" data-acc="1">♯</button><button class="btn np" data-acc="-1">♭</button><button class="btn np" data-acc="0">♮</button>
@@ -2579,6 +2583,11 @@ $('ckSave').onclick = () => {
   if (e){ e.kind = 'xml'; e.data = xml; e.checked = true; if (L.includes(e)) store.set('my', L); }
   $('ck').hidden = true; route();
 };
+{ // scrolling one side moves the other the same share of the way, so the same bars stay side by side
+  let lead = null, tm = 0;
+  const sync = (a, b) => a.addEventListener('scroll', () => { if (lead && lead !== a) return; lead = a; clearTimeout(tm); tm = setTimeout(() => lead = null, 150);
+    const fy = a.scrollTop / Math.max(1, a.scrollHeight - a.clientHeight); b.scrollTop = fy * (b.scrollHeight - b.clientHeight); }, { passive: true });
+  sync($('ckPic'), $('ckScore')); sync($('ckScore'), $('ckPic')); }
 $('ckZin').onclick = () => { const z = Math.min(4, +getComputedStyle($('ckPic')).getPropertyValue('--z') * 1.4); $('ckPic').style.setProperty('--z', z); };
 $('ckZout').onclick = () => { const z = Math.max(1, +getComputedStyle($('ckPic')).getPropertyValue('--z') / 1.4); $('ckPic').style.setProperty('--z', z); };
 window.__ck = () => ck; window.__imp = { mscxToMusicXML, msczToMusicXML, unzip, mxlText };
