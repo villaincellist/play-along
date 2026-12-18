@@ -1,0 +1,39 @@
+name: omr-test
+on:
+  workflow_dispatch:
+  push:
+    branches: [omr-test]
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build scanner image (uses this branch's server.py)
+        run: |
+          sed 's#^ADD https://raw.githubusercontent.com/villaincellist/play-along/main/omr/server.py#COPY server.py#' omr/Dockerfile > omr/Dockerfile.local
+          docker build -t omr -f omr/Dockerfile.local omr
+      - name: Read the test pages
+        run: |
+          docker run -d -p 7860:7860 --name omr omr
+          for i in $(seq 1 30); do curl -sf localhost:7860/ && break; sleep 2; done
+          mkdir -p out
+          pip install -q pillow
+          python3 -c "
+          from PIL import Image; import glob
+          for f in glob.glob('omr/test/*_photo.jpg'):
+              im = Image.open(f); im.resize((int(im.width*1.6), int(im.height*1.6)), Image.LANCZOS).save(f.replace('_photo.jpg', '_photoup.png'))
+          "
+          for f in omr/test/*.png omr/test/*.jpg; do
+            n=$(basename $f); t=image/png; case $f in *.jpg) t=image/jpeg;; esac
+            s=$(date +%s)
+            code=$(curl -s -o out/$n.mxl -w '%{http_code}' -H "Content-Type: $t" --data-binary @$f localhost:7860/read)
+            echo "$n -> $code in $(( $(date +%s) - s ))s, $(stat -c %s out/$n.mxl) bytes"
+            [ "$code" = 200 ] || head -c 1500 out/$n.mxl
+          done
+          docker logs omr 2>&1 | tail -20
+          python3 omr/test/check.py out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: results
+          path: out

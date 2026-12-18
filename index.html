@@ -86,6 +86,14 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--G);outline-offset:2
 #seek:focus-visible{outline:3px solid var(--G);outline-offset:2px}
 .score{cursor:pointer}
 .open{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+#ck{position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}#ck[hidden]{display:none}
+#ck header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:8px 12px;border-bottom:2px solid var(--line)}#ck h2{margin:0;font-size:20px}#ckNote{color:var(--soft);font-size:14px}#ck .sp{flex:1}
+#ck .ckb{flex:1;display:grid;grid-template-columns:1fr 1fr;min-height:0}#ck.nopic .ckb{grid-template-columns:1fr}#ck.nopic #ckPic{display:none}
+@media (orientation:portrait){#ck .ckb{grid-template-columns:1fr;grid-template-rows:1fr 1fr}#ck.nopic .ckb{grid-template-rows:1fr}}
+#ckPic{position:relative;overflow:auto;background:#fff;--z:1;border-right:2px solid var(--line)}#ckPic img{display:block;width:calc(100% * var(--z))}
+#ckPic .zm{position:sticky;top:6px;left:6px;z-index:2;display:flex;gap:6px;width:max-content;height:0}#ckPic .zm .btn{min-width:44px}
+#ckScore{overflow:auto;background:#fff;color:#000}#ckScoreIn{min-height:100%;cursor:pointer}#ckScoreIn .cksel path,#ckScoreIn .cksel ellipse{fill:#e12328!important;stroke:#e12328!important}
+#ckEd{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;border-top:2px solid var(--line);background:var(--card)}#ckEd[hidden]{display:none}#ckEd b{min-width:48px;font-size:18px}#ckEd .btn{min-height:44px}#ckEd .btn[aria-pressed=true]{background:var(--acc);color:#fff}
 #om{position:fixed;inset:0;z-index:50;background:rgb(10 12 30/.45);display:grid;place-items:center;padding:16px}
 #om[hidden]{display:none}
 #om .sh{max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:18px;padding:18px;width:min(440px,100%);box-shadow:0 10px 40px rgb(0 0 0/.3)}
@@ -136,21 +144,30 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--G);outline-offset:2
     <small>Open a picture of a printed score, take a photo of one with the camera, or open a MusicXML or MIDI file. The xylophone or piano plays exactly its notes. Opened scores stay on this device under "My scores". Tap the share arrow next to one to send it to your students: their phone, tablet or laptop gets the same song.</small>
     <div class="mine" id="mine"></div>
   </div>
-  <input type="file" id="file" accept=".musicxml,.xml,.mxl,.mid,.midi,application/vnd.recordare.musicxml+xml,audio/midi" hidden>
-  <input type="file" id="pic" accept="image/*" hidden>
+  <input type="file" id="file" accept=".musicxml,.xml,.mxl,.mid,.midi,.mscz,.mscx,.pdf,application/pdf,application/vnd.recordare.musicxml+xml,audio/midi" hidden>
+  <input type="file" id="pic" accept="image/*,application/pdf,.pdf" hidden>
   <input type="file" id="cam" accept="image/*" capture="environment" hidden>
   <input type="file" id="vfile" accept="audio/*,video/*,.m4a,.mp3,.wav,.aac,.caf,.qta,.ogg,.webm,.mov,.mp4" hidden>
   <div id="levels"><p>Loading songs…</p></div>
   <p class="note">Grey numbers are songs still being written. New songs appear here automatically as they are added.</p>
 </main>
 
+<div id="ck" hidden role="dialog" aria-label="Check the notes">
+  <header><h2>Check the notes</h2><span id="ckNote"></span><span class="sp"></span><button class="btn" id="ckClose">Close</button><button class="btn pri" id="ckSave" disabled>Keep my fixes</button></header>
+  <div class="ckb"><div id="ckPic"><div class="zm"><button class="btn" id="ckZout" aria-label="Smaller photo">−</button><button class="btn" id="ckZin" aria-label="Bigger photo">+</button></div><img id="ckPicImg" alt="Your photo of the score"></div><div id="ckScore"><div id="ckScoreIn"></div></div></div>
+  <div id="ckEd" hidden><b id="ckWhat"></b>
+    <button class="btn np" data-k="up" aria-label="One step higher">▲ Higher</button><button class="btn np" data-k="down" aria-label="One step lower">▼ Lower</button>
+    <button class="btn np" data-acc="1">♯</button><button class="btn np" data-acc="-1">♭</button><button class="btn np" data-acc="0">♮</button>
+    <button class="btn" data-len="whole">Whole</button><button class="btn" data-len="half">Half</button><button class="btn" data-len="quarter">Quarter</button><button class="btn" data-len="eighth">8th</button><button class="btn" data-len="16th">16th</button>
+    <button class="btn" data-k="dot">Dot</button><button class="btn np" data-k="tie">Tie</button><button class="btn" data-k="rest">Make it a rest</button><button class="btn" data-k="done">Done</button></div>
+</div>
 <div id="probe"></div>
 <section id="player" hidden aria-label="Song player">
   <div class="bar">
     <button class="btn" id="back" aria-label="Back to the song list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="ttl"><h1 id="sTitle">Song</h1><div id="sSub"></div></div>
     <button class="btn play" id="play"><svg viewBox="0 0 24 24" fill="currentColor" id="pIcon"><path d="M7 4.5v15l13-7.5z"/></svg><span class="t" id="pTxt">Play</span></button>
-    <button class="btn" id="shareBtn" hidden aria-label="Share this song with students"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg><span class="hide-s">Share</span></button>
+    <button class="btn" id="ckBtn" hidden aria-label="Check the notes against the photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span class="hide-s">Check notes</span></button><button class="btn" id="shareBtn" hidden aria-label="Share this song with students"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg><span class="hide-s">Share</span></button>
     <button class="btn" id="openBtn2" aria-label="Open a score"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg><span class="hide-s">Open score</span></button>
     <div class="seg" role="group" aria-label="Speed">
       <button id="spPrac" aria-pressed="false">Practice</button><button id="spSlow" aria-pressed="true">Slow</button><button id="spNorm" aria-pressed="false">Normal</button>
@@ -629,7 +646,7 @@ async function route(){
     if (seq !== routeSeq) return;
   }
   if (!s){ song = null; $('player').hidden = true; $('list').hidden = false; document.title = 'Xylophone Play-Along'; renderMine(); return; }
-  song = s; posBeat = 0; $('shareBtn').hidden = !s.custom; $('list').hidden = true; $('player').hidden = false; $('panel').hidden = true;
+  song = s; posBeat = 0; $('shareBtn').hidden = !s.custom; $('ckBtn').hidden = !(s.custom && s.kind !== 'midi'); $('list').hidden = true; $('player').hidden = false; $('panel').hidden = true;
   $('sTitle').textContent = s.custom ? s.title : `${s.n}. ${s.title}`;
   document.title = $('sTitle').textContent;
   syncSpeed(); updVBar(); showMsg('Press Play. The beat counts you in first.');
@@ -746,11 +763,11 @@ let photoCtl = null;
 function omClose(){ if (photoCtl){ photoCtl.abort(); photoCtl = null; } $('om').hidden = true; }
 function omMenu(){
   $('omS').innerHTML = `<h2 id="omT">Open a score</h2><p>The xylophone or piano will play exactly the notes in it.</p>
-    <button class="ch" data-o="pic">${IC.pic}<span>Open a picture of a score<small>A photo or scan of printed music</small></span></button>
+    <button class="ch" data-o="pic">${IC.pic}<span>Open a picture or PDF of a score<small>A photo, scan or PDF of printed music</small></span></button>
     <button class="ch" data-o="cam">${IC.cam}<span>Use the camera<small>Take a photo of the music now</small></span></button>
-    <button class="ch" data-o="file">${IC.file}<span>Open a music file<small>MusicXML (.musicxml, .xml, .mxl) or MIDI (.mid)</small></span></button>
+    <button class="ch" data-o="file">${IC.file}<span>Open a music file<small>The exact way: MusicXML, MuseScore (.mscz) or MIDI</small></span></button>
     <div class="row"><button class="btn" data-o="x">Cancel</button></div>`;
-  $('om').hidden = false; $('omS').querySelector('.ch').focus();
+  $('om').hidden = false; $('omS').querySelector('.ch').focus(); omrWake();
 }
 $('openBtn').onclick = $('openBtn2').onclick = omMenu;
 $('om').addEventListener('click', e => {
@@ -768,6 +785,135 @@ function saveEntry(entry){
   const L = myList(); L.unshift(entry); store.set('my', L.slice(0, 20));
   if (!myList().some(x => x.id === entry.id)) tempScores[entry.id] = entry;
   location.hash = 'my-' + entry.id;
+}
+/* ---- Zip files (.mxl, .mscz) read in the browser ---- */
+async function unzip(u8){
+  // returns { name: Uint8Array } for every file in the zip (stored or deflated)
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), out = {};
+  let e = u8.length - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('not a zip file');
+  let p = dv.getUint32(e + 16, true); const n = dv.getUint16(e + 10, true);
+  for (let i = 0; i < n; i++){
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nl)); p += 46 + nl + xl + cl;
+    const start = lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true), raw = u8.subarray(start, start + csize);
+    if (method === 0) out[name] = raw;
+    else if (method === 8) out[name] = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+  }
+  return out;
+}
+const b64 = u => { let b = ''; for (let i = 0; i < u.length; i += 8192) b += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(b); };
+async function mxlText(e){            // the MusicXML text of a score entry (unzips .mxl)
+  if (e.kind !== 'mxl') return e.data;
+  const files = await unzip(Uint8Array.from(atob(e.data), c => c.charCodeAt(0)));
+  let main = null; const c = files['META-INF/container.xml'];
+  if (c){ const m = /full-path="([^"]+)"/.exec(new TextDecoder().decode(c)); if (m) main = m[1]; }
+  if (!main || !files[main]) main = Object.keys(files).find(k => !k.startsWith('META-INF') && /\.(xml|musicxml)$/i.test(k));
+  return new TextDecoder().decode(files[main]);
+}
+/* ---- MuseScore files (.mscz / .mscx) turned into MusicXML: notes, rests, ties, dots, tuplets, key, time, clef ---- */
+function mscxToMusicXML(text){
+  const doc = new DOMParser().parseFromString(text, 'application/xml'), sc = doc.querySelector('Score');
+  if (!sc) throw new Error('not a MuseScore file');
+  const kid = (el, n) => [...el.children].find(c => c.tagName === n), kids = (el, n) => [...el.children].filter(c => c.tagName === n);
+  const val = (el, n) => { const c = el && kid(el, n); return c ? c.textContent.trim() : null; };
+  const DIV = 480, xe = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
+  const BASE = { breve: 8, whole: 4, half: 2, quarter: 1, eighth: 0.5, '16th': 0.25, '32nd': 0.125, '64th': 0.0625, '128th': 0.03125 };
+  const title = [...sc.querySelectorAll('metaTag[name="workTitle"]')].map(t => t.textContent.trim()).filter(t => !/^untitled/i.test(t))[0] || '';
+  const staves = kids(sc, 'Staff'); if (!staves.length) throw new Error('no staves');
+  const parts = staves.map((stf, si) => {
+    let out = '', key = null, beats = 4, beatType = 4, clef = null;
+    kids(stf, 'Measure').forEach((ms, mi) => {
+      const voices = kids(ms, 'voice').length ? kids(ms, 'voice') : [ms];
+      let attrs = '', body = '', lenMax = 0;
+      voices.forEach((vo, vi) => {
+        let t = 0, tup = []; const tupById = {};
+        if (vi > 0 && lenMax){ body += `<backup><duration>${lenMax}</duration></backup>`; }
+        for (const el of vo.children){
+          const tag = el.tagName;
+          if (tag === 'KeySig' && vi === 0){ const k = parseInt(val(el, 'concertKey') ?? val(el, 'accidental') ?? val(el, 'subtype') ?? '0') || 0; if (k !== key){ key = k; attrs += `<key><fifths>${k}</fifths></key>`; } }
+          else if (tag === 'TimeSig' && vi === 0){ beats = parseInt(val(el, 'sigN')) || 4; beatType = parseInt(val(el, 'sigD')) || 4; attrs += `<time><beats>${beats}</beats><beat-type>${beatType}</beat-type></time>`; }
+          else if (tag === 'Clef' && vi === 0){ const c = (val(el, 'concertClefType') || val(el, 'subtype') || 'G').toUpperCase(); const cl = c[0] === 'F' ? '<sign>F</sign><line>4</line>' : c[0] === 'C' ? '<sign>C</sign><line>3</line>' : '<sign>G</sign><line>2</line>'; if (cl !== clef){ clef = cl; attrs += `<clef>${cl}</clef>`; } }
+          else if (tag === 'Tuplet'){ const o = { n: parseInt(val(el, 'normalNotes')) || 2, a: parseInt(val(el, 'actualNotes')) || 3 }; if (el.getAttribute('id')) tupById[el.getAttribute('id')] = o; else tup.push(o); }
+          else if (tag === 'endTuplet') tup.pop();
+          else if (tag === 'location'){ const f = val(el, 'fractions'); if (f){ const [a, b] = f.split('/').map(Number); if (b){ const d = Math.round(a / b * 4 * DIV); if (d > 0) body += `<forward><duration>${d}</duration></forward>`; t += d; } } }
+          else if (tag === 'Chord' || tag === 'Rest'){
+            const dt = val(el, 'durationType') || 'quarter', dots = parseInt(val(el, 'dots')) || 0;
+            let q;
+            if (dt === 'measure'){ const f = (val(el, 'duration') || `${beats}/${beatType}`).split('/').map(Number); q = f[0] / f[1] * 4; }
+            else { q = BASE[dt] || 1; let add = q; for (let i = 0; i < dots; i++){ add /= 2; q += add; } }
+            const tid = val(el, 'Tuplet'); const tp = tid && tupById[tid] ? [tupById[tid]] : tup;
+            for (const o of tp) q = q * o.n / o.a;
+            const dur = Math.round(q * DIV), typ = dt === 'measure' ? '' : `<type>${dt === 'eighth' ? 'eighth' : dt}</type>` + '<dot/>'.repeat(dots);
+            const tm = tp.length ? `<time-modification><actual-notes>${tp[0].a}</actual-notes><normal-notes>${tp[0].n}</normal-notes></time-modification>` : '';
+            const voice = `<voice>${vi + 1}</voice>`;
+            if (tag === 'Rest'){ body += `<note><rest${dt === 'measure' ? ' measure="yes"' : ''}/><duration>${dur}</duration>${voice}${typ}${tm}</note>`; }
+            else kids(el, 'Note').forEach((nt, ni) => {
+              const pitch = parseInt(val(nt, 'pitch')), tpc = parseInt(val(nt, 'tpc') ?? '14');
+              const step = 'FCGDAEB'[((tpc + 1) % 7 + 7) % 7], alter = Math.floor((tpc + 1) / 7) - 2, oct = Math.floor((pitch - alter) / 12) - 1;
+              const tieStart = [...nt.querySelectorAll('Spanner[type="Tie"]')].some(s => kid(s, 'next')) || !!kid(nt, 'Tie');
+              const tieStop = [...nt.querySelectorAll('Spanner[type="Tie"]')].some(s => kid(s, 'prev')) || !!kid(nt, 'endSpanner');
+              body += `<note>${ni ? '<chord/>' : ''}<pitch><step>${step}</step>${alter ? `<alter>${alter}</alter>` : ''}<octave>${oct}</octave></pitch><duration>${dur}</duration>${tieStop ? '<tie type="stop"/>' : ''}${tieStart ? '<tie type="start"/>' : ''}${voice}${typ}${tm}${tieStart || tieStop ? `<notations>${tieStop ? '<tied type="stop"/>' : ''}${tieStart ? '<tied type="start"/>' : ''}</notations>` : ''}</note>`;
+            });
+            t += dur;
+          }
+        }
+        lenMax = Math.max(lenMax, t);
+      });
+      const first = mi === 0 ? `<divisions>${DIV}</divisions>` + (key == null && !attrs.includes('<key>') ? '<key><fifths>0</fifths></key>' : '') : '';
+      if (mi === 0 && !attrs.includes('<time>')) attrs += `<time><beats>${beats}</beats><beat-type>${beatType}</beat-type></time>`;
+      if (mi === 0 && !attrs.includes('<clef>')) attrs += '<clef><sign>G</sign><line>2</line></clef>';
+      out += `<measure number="${mi + 1}">${first || attrs ? `<attributes>${first}${attrs}</attributes>` : ''}${body}</measure>`;
+    });
+    return out;
+  });
+  return `<?xml version="1.0" encoding="UTF-8"?><score-partwise version="3.1"><work><work-title>${xe(title)}</work-title></work><part-list>${parts.map((_, i) => `<score-part id="P${i + 1}"><part-name>${i ? 'Part ' + (i + 1) : 'Melody'}</part-name></score-part>`).join('')}</part-list>${parts.map((p, i) => `<part id="P${i + 1}">${p}</part>`).join('')}</score-partwise>`;
+}
+async function msczToMusicXML(f){
+  const u = new Uint8Array(await f.arrayBuffer());
+  if (/\.mscx$/i.test(f.name)) return mscxToMusicXML(new TextDecoder().decode(u));
+  const files = await unzip(u), k = Object.keys(files).find(n => /\.mscx$/i.test(n) && !/^META-INF/.test(n));
+  if (!k) throw new Error('no score inside the MuseScore file');
+  return mscxToMusicXML(new TextDecoder().decode(files[k]));
+}
+/* ---- PDF pages drawn as one tall picture (for the reader on this device) ---- */
+let pdfjsP = null;
+async function pdfToImage(f, maxPages = 3){
+  const pdfjs = await (pdfjsP ||= import('./lib/pdfjs/pdf.min.mjs'));
+  pdfjs.GlobalWorkerOptions.workerSrc = new URL('lib/pdfjs/pdf.worker.min.mjs', location.href).href;
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
+  const n = Math.min(doc.numPages, maxPages), W = 1800, pages = [];
+  for (let i = 1; i <= n; i++){
+    const pg = await doc.getPage(i), vp0 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: W / vp0.width });
+    const c = document.createElement('canvas'); c.width = W; c.height = Math.round(vp.height);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    await pg.render({ canvasContext: g, viewport: vp }).promise; pages.push(c);
+  }
+  const all = document.createElement('canvas'); all.width = W; all.height = pages.reduce((a, c) => a + c.height, 0);
+  const g = all.getContext('2d'); let y = 0; for (const c of pages){ g.drawImage(c, 0, y); y += c.height; }
+  const blob = await new Promise(ok => all.toBlob(ok, 'image/png'));
+  return { blob, pages: doc.numPages, used: n };
+}
+/* ---- Free score scanner (Audiveris on a free server): exact for clean prints and PDFs; the device reader is the backup ---- */
+const OMR0 = '';                          // the scanner's address, once it is online
+(() => { const m = /[#&]omr=([^&]+)/.exec(location.hash); if (m){ store.set('omr', decodeURIComponent(m[1])); history.replaceState(null, '', location.pathname + location.search + (location.hash.replace(/[#&]?omr=[^&]+/, '') || '')); } })();
+function omrUrl(){ return String(store.get('omr', '') || OMR0).replace(/\/+$/, ''); }
+function omrWake(){ const u = omrUrl(); if (u) fetch(u + '/', { cache: 'no-store' }).catch(() => {}); }   // a sleeping free server needs a minute to wake
+async function forScanner(f){            // very big photos are sent at 3200 px
+  if (f.size < 4.5e6) return f;
+  try { const bmp = await createImageBitmap(f), sc = Math.min(1, 3200 / Math.max(bmp.width, bmp.height)); const c = document.createElement('canvas'); c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); return await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.92)); } catch(e){ return f; }
+}
+async function omrRead(blob, signal, onWait){
+  const u = omrUrl(); if (!u) return null;
+  const t0 = Date.now();
+  while (Date.now() - t0 < 140000){
+    let r = null; try { r = await fetch(u + '/read', { method: 'POST', body: blob, headers: { 'Content-Type': blob.type || 'image/jpeg' }, signal }); } catch(e){ if (signal.aborted) throw e; }
+    if (r && r.ok) return new Uint8Array(await r.arrayBuffer());
+    if (r && [413, 422].includes(r.status)) return null;          // no music found there, or too big: the device reader tries
+    if (onWait) onWait(Math.round((Date.now() - t0) / 1000));
+    await new Promise(ok => setTimeout(ok, 6000));
+  }
+  return null;
 }
 let samplerP = null;
 function getSampler(){ return samplerP ||= (window.claude && window.claude.use ? window.claude.use('sample').catch(() => null) : Promise.resolve(null)); }
@@ -917,7 +1063,7 @@ function measureStaves1(bmp, loose){
       // a barline stands alone: just left and right of it the staff is mostly empty (a time signature or clef is not)
       const side = xx => { let n = 0, c = 0; for (let y = y0 + 2; y <= y1 - 2; y++){ c++; if (dark[y*W+xx]) n++; } return n / c; };
       // a stem that spans exactly the staff has its note head at one end; a barline has none
-      const headAt = (yc) => { for (const sd of [-1, 1]){ let n = 0, c = 0; for (let yy = Math.round(yc - st.s * 0.35); yy <= yc + st.s * 0.35; yy++) for (let k2 = Math.round(st.s * 0.25); k2 <= st.s * 1.0; k2++){ const xx = x + sd * k2; if (yy < 0 || yy >= H || xx < 0 || xx >= W) continue; c++; if (dark[yy * W + xx]) n++; } if (c && n > c * 0.55) return true; } return false; };
+      const headAt = (yc) => { for (const sd of [-1, 1]){ let n = 0, c = 0; for (let yy = Math.round(yc - st.s * 0.35); yy <= yc + st.s * 0.35; yy++) for (let k2 = Math.round(st.s * 0.25); k2 <= st.s * 1.0; k2++){ const xx = x + sd * k2; if (yy < 0 || yy >= H || xx < 0 || xx >= W) continue; c++; if (dark[yy * W + xx]) n++; } if (c && n > c * 0.55){ let t = 0, tc = 0; for (let yy = Math.round(yc - st.s * 0.35); yy <= yc + st.s * 0.35; yy++) for (let k2 = 2; k2 <= Math.max(3, st.s * 0.3); k2++){ const xx = x + sd * k2; if (yy < 0 || yy >= H || xx < 0 || xx >= W) continue; tc++; if (dark[yy * W + xx]) t++; } if (t > tc * 0.3) return true; } } return false; };   // the head must touch the line (a stem's head does; a note just before a barline does not)
       if (headAt(y0) || headAt(y1)) return false;
       const L = xl + r.a - 3, R = xl + r.b + 3;
       return !(L >= 0 && side(L) > 0.45 && R < W && side(R) > 0.45) && !(R < W && side(R) > 0.6 && r.b - r.a < st.s * 0.3 && L >= 0 && side(L) > 0.3); });
@@ -1086,7 +1232,9 @@ async function gemReadLines(f, signal, progress){
     console.info('photo reading: no reader answered, page only, time', tguess.join('/'));
   }
   let pk = 0; try { pk = pageKey(m); } catch(e){}
-  const v = res.val, time = Array.isArray(v.time) ? v.time : [4, 4], full = barLenOf(time), clef = v.clef === 'bass' ? 'bass' : 'treble', ks = pk || +v.key || 0;
+  let pcl = null; try { pcl = pageClef(m, 0); } catch(e){}
+  console.info('photo reading: clef on the page', pcl);
+  const v = res.val, time = Array.isArray(v.time) ? v.time : [4, 4], full = barLenOf(time), clef = pcl || (v.clef === 'bass' ? 'bass' : 'treble'), ks = pk || +v.key || 0;
   console.info('photo reading: key on the page', pk, 'reader', v.key);
   const lines = systems.map((_, k) => v.lines[k] || { bars: [] });
   let checks = lines.map((L, k) => checkLine(m, L, k, ks, clef, full));
@@ -1130,10 +1278,41 @@ function findHeads(m, st){
   for (const b of B) if (b.hollow && !A.some(x => Math.abs(x.x - b.x) < st.s * 0.8 && Math.abs(x.y - b.y) < st.s * 0.6)) A.push(b);
   // a head well above or below the staff needs a ledger line (a tempo mark's note or a chord diagram has none)
   const { W, dark } = m, s = st.s;
-  const ledger = (x, y) => { let n = 0, c = 0; for (let xx = Math.round(x - s * 0.65); xx <= x + s * 0.65; xx++){ c++; if ([-1, 0, 1].some(dy => dark[(Math.round(y) + dy) * W + xx])) n++; } return n >= c * 0.8; };
+  const D = (x, y) => { x = Math.round(x); y = Math.round(y); return x >= 0 && y >= 0 && x < W && y < m.H && dark[y * W + x]; };
+  // a ledger line is a thin short line: thin where it leaves the head (a beam is thick), dark across the head
+  const ledger = (x, y) => {
+    let n = 0, c = 0; for (let xx = Math.round(x - s * 0.65); xx <= x + s * 0.65; xx++){ c++; if ([-1, 0, 1].some(dy => D(xx, y + dy))) n++; }
+    if (n < c * 0.8) return false;
+    for (const ox of [-0.85, 0.85]){
+      const cx = x + ox * s; let best = null;
+      for (let dy = 0; dy <= s * 0.3; dy++){ if (D(cx, y + dy)) { best = y + dy; break; } if (D(cx, y - dy)) { best = y - dy; break; } }
+      if (best == null) continue;
+      let a = best, b = best; while (D(cx, a - 1) && best - a < s) a--; while (D(cx, b + 1) && b - best < s) b++;
+      if (b - a + 1 > Math.max(3, s * 0.34)) return false;
+    }
+    return true;
+  };
+  const ledgers = h => {
+    const above = h.y < st.top, d = above ? st.top - h.y : h.y - st.bot;
+    for (let k = 1; k * s <= d + s * 0.3; k++) if (!ledger(h.x, above ? st.top - k * s : st.bot + k * s)) return false;
+    return true;
+  };
+  // the open middle of a sharp or a natural looks like a hollow head: its strokes reach well above and below it
+  const strokes = h => { const col = dy => { for (let ox = -s * 0.55; ox <= s * 0.55; ox++) { let run = 0; for (let k = 0; k < s * 0.5; k++) if (D(h.x + ox, h.y + dy + (dy < 0 ? -k : k))) run++; if (run >= s * 0.3) return true; } return false; };
+    return col(-s * 0.6) && col(s * 0.6); };
+  // the white gap between two beams, closed by stems, looks like a hollow head: thick bands run on above and below it
+  const thick = (x, ya, yb) => { let run = 0; for (let y = Math.round(ya); y <= yb; y++){ if (D(x, y)) { if (++run >= s * 0.3) return true; } else run = 0; } return false; };
+  const beamGap = h => [-1.1, 1.1].some(ox => thick(h.x + ox * s, h.y - s * 1.1, h.y - s * 0.2) && thick(h.x + ox * s, h.y + s * 0.2, h.y + s * 1.1))
+    || !A.some(o => o !== h && Math.abs(o.x - h.x) < s * 0.9 && Math.abs(o.y - h.y) < s * 1.3) && [-0.3, 0, 0.3].some(ox => { const x = h.x + ox * s; let run = 0; for (const [a, b] of [[h.y - s, h.y - s * 0.35], [h.y + s * 0.35, h.y + s]]){ run = 0; for (let y = Math.round(a); y <= b; y++){ if (D(x, y)) { if (++run >= s * 0.38) return true; } else run = 0; } } return false; });
+  // the belly of a flat looks like a hollow head: its upright stroke rises from the head's left side (a half note's stem goes up on the right or down on the left)
+  const flatBowl = h => { for (let ox = -Math.round(s * 0.3); ox <= s * 0.8; ox++){ const x = h.x - ox; let up = 0; for (let k = 0; k < s * 2; k++){ if (D(x, h.y - k)) up = k; else if (k - up > 2) break; } let dn = 0; for (let k = 0; k < s * 2; k++){ if (D(x, h.y + k)) dn = k; else if (k - dn > 2) break; } if (up >= s * 1.3 && dn <= s * 0.6) return true; } return false; };
   return A.filter(h => {
-    if (h.y < st.top - s * 0.8) return ledger(h.x, st.top - s);
-    if (h.y > st.bot + s * 0.8) return ledger(h.x, st.bot + s);
+    const why = (h.y < st.top - s * 0.8 || h.y > st.bot + s * 0.8) && !ledgers(h) ? 'ledger' : h.hollow && beamGap(h) ? 'beamgap' : h.hollow && flatBowl(h) ? 'flat' : '';
+    if (why){ if (window.__dbgHeads) window.__dbgHeads.push([h.x | 0, h.y | 0, why]); return false; }
+    // the two openings of a sharp, one above the other, just left of a filled head
+    if (h.hollow && A.some(o => o !== h && o.hollow && Math.abs(o.x - h.x) < s * 0.4 && Math.abs(o.y - h.y) > s * 0.7 && Math.abs(o.y - h.y) < s * 1.6 &&
+        A.some(f => !f.hollow && f.x > h.x + s * 0.6 && f.x < h.x + s * 2.4 && f.y > Math.min(h.y, o.y) - s * 0.5 && f.y < Math.max(h.y, o.y) + s * 0.5))) return false;
+    if (h.hollow && strokes(h) && A.some(o => o !== h && !o.hollow && o.x > h.x + s * 0.6 && o.x < h.x + s * 2.4 && Math.abs(o.y - h.y) < s * 1.6)) return false;
     return true;
   }).sort((p, q) => p.x - q.x);
 }
@@ -1206,19 +1385,13 @@ function headBeats(m, st, hd){
     let best = null;
     for (let dx = -2; dx <= Math.max(2, Math.round(s * 0.3)); dx++){
       const sx = hd.x + (dir < 0 ? 1 : -1) * (s * 0.55 + dx); let len = 0, gap = 0;
-      for (let k = 1; k < s * 6; k++){ if (D(sx, hd.y + dir * k)) { len = k; gap = 0; } else if (++gap > 2) break; }
+      for (let k = 1; k < s * 8.5; k++){ if (D(sx, hd.y + dir * k)) { len = k; gap = 0; } else if (++gap > 2) break; }
       if (!best || len > best.len) best = { sx, len };
     }
     return best;
   };
-  const up = stem(-1), dn = stem(1), st0 = up.len >= dn.len ? up : dn, dir = up.len >= dn.len ? -1 : 1;
-  hd.down = dir > 0;
-  const stemmed = st0.len >= s * (hd.hollow ? 1.8 : 2.3);
-  let beats;
-  if (hd.hollow) beats = stemmed ? 2 : 4;
-  else {
-    if (!stemmed) return null;
-    // count thick bands (beams or flags) along the stem, next to its tip, on either side
+  // count thick bands (beams or flags) along the stem, next to its tip, on either side
+  const bandsOf = (st0, dir) => {
     const tipY = hd.y + dir * st0.len, span = Math.min(s * 2.2, st0.len - s * 1.3);
     let bands = 0;
     for (const side of [1, -1]){
@@ -1227,7 +1400,22 @@ function headBeats(m, st, hd){
       if (run >= s * 0.28) n++;
       bands = Math.max(bands, n);
     }
-    beats = [1, 0.5, 0.25, 0.125][Math.min(3, bands)];
+    return bands;
+  };
+  const up = stem(-1), dn = stem(1), need = s * (hd.hollow ? 1.8 : 2.3);
+  let st0 = up.len >= dn.len ? up : dn, dir = up.len >= dn.len ? -1 : 1;
+  // a slur or a neighbour's stem can look longer than the real stem: when both are long enough, the one that ends in a beam wins
+  if (!hd.hollow && up.len >= need && dn.len >= need){
+    const bu = bandsOf(up, -1), bd = bandsOf(dn, 1);
+    if (bu !== bd && Math.min(bu, bd) === 0){ dir = bu ? -1 : 1; st0 = bu ? up : dn; }
+  }
+  hd.down = dir > 0;
+  const stemmed = st0.len >= need;
+  let beats;
+  if (hd.hollow) beats = stemmed ? 2 : 4;
+  else {
+    if (!stemmed) return null;
+    beats = [1, 0.5, 0.25, 0.125][Math.min(3, bandsOf(st0, dir))];
   }
   // a dot just right of the head, in a space
   const lineRows = [0, 1, 2, 3, 4].map(i => st.top + i * s);
@@ -1256,6 +1444,7 @@ function headBeats(m, st, hd){
         }
         const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
         if (bw > s * 0.65 || bh > s * 0.65){
+          if (bh >= s * 0.75 && bw <= s * 0.35) flagish = true;     // a barline or a stem beside the head (upright and thin)
           if (!hd.down && comp.some(([px, py]) => py < hd.y - s * 1.6 && px > hd.x + s * 0.85 && px < hd.x + s * 1.8)) flagish = true;
           continue;
         }
@@ -1278,7 +1467,8 @@ function findRests(m, st, xa, xb, heads){
   const { W, dark } = m, s = st.s, yA = Math.round(st.top + s * 0.3), yB = Math.round(st.bot - s * 0.3);
   const lineRow = y => [0, 1, 2, 3, 4].some(i => Math.abs(y - (st.top + i * s)) <= Math.max(1.5, s * 0.14));
   const inStaff = heads.filter(h => h.y > st.top - s * 1.3 && h.y < st.bot + s * 1.3);
-  const busy = x => inStaff.some(h => x > h.x - s * 1.9 && x < h.x + s * (h.d != null && h.d < 1 && !h.down ? 1.6 : 0.85));     // head, stem or flag, accidental zone
+  inStaff.forEach(h => { if (h.accL == null){ let a = null; try { a = pageAcc(m, st, h, inStaff, 0); } catch(e){} h.accL = a ? 1.9 : 1.0; } });
+  const busy = x => inStaff.some(h => x > h.x - s * h.accL && x < h.x + s * (h.d != null && h.d < 1 && !h.down ? 1.6 : 0.85));     // head, stem or flag, and its accidental
   const col = [];
   for (let x = Math.round(xa); x < xb; x++){
     let n = 0, lo = 1e9, hi = -1;
@@ -1309,8 +1499,10 @@ function findRests(m, st, xa, xb, heads){
 function pageBars(m, k, clef, si){
   // every bar of line k as read from the page alone: notes (pitch without accidental, length) and rests, left to right
   const st = m.systems[k].staves[si || 0]; if (!st.barlines || !st.barlines.length) return null;
-  const s = st.s, heads = findHeads(m, st);
-  heads.forEach(h => { h.d = headBeats(m, st, h); });
+  const s = st.s, heads0 = findHeads(m, st);
+  heads0.forEach(h => { h.d = headBeats(m, st, h); });
+  // the loop of a flag on a stem looks like a hollow head: drop hollow heads along the stem of a flagged note at the same place
+  const heads = heads0.filter(h => !(h.hollow && heads0.some(f => !f.hollow && f.d != null && f.d < 1 && Math.abs(f.x - h.x) < s * 0.6 && (f.down ? h.y > f.y + s * 0.6 && h.y - f.y < s * 3.6 : h.y < f.y - s * 0.6 && f.y - h.y < s * 3.6))));
   return st.barlines.map((bl, j) => {
     const prev = j ? st.barlines[j - 1] : null;
     const xa = j === 0 ? st.xl + s * 3.2 : (prev.thick ? (prev.xr || prev.x) + s * 1.1 : prev.x + s * 0.6), xb = bl.x - s * (bl.thick ? 1.0 : 0.2);
@@ -1325,15 +1517,58 @@ function pageBars(m, k, clef, si){
     // an eighth rest just before the first note, a little further out, but only once past the time signature (tall figures)
     let tsX = -1; if (j === 0) for (let x = Math.round(xa); x < firstX - s; x++){ let n = 0; for (let y = Math.round(st.top); y <= st.bot; y++) if (m.dark[y * m.W + x]) n++; if (n >= s * 3.2) tsX = x; }
     const near = tsX < 0 ? null : rests.filter(r => r.x < firstX && r.x > tsX + s * 0.5 && r.d === 0.5 && r.x > firstX - s * 4).pop();
-    let rs = j === 0 ? rests.filter(r => r.x > firstX - s * 2.6 || r === near) : rests;
+    if (j === 0 && m.__pk == null){ try { m.__pk = pageKey(m); } catch(e){ m.__pk = 0; } }
+    // past the clef, key signature and (first line) time signature, a rest is a rest
+    const sigEnd = st.xl + s * (3.6 + Math.abs(m.__pk || 0) * 1.1 + (k === 0 ? 3.3 : 0.6));
+    let rs = j === 0 ? rests.filter(r => r.x > firstX - s * 2.6 || r === near && r.x > sigEnd - s * 1.0 || tsX >= 0 && r.x > tsX + s * 0.8 && r.d >= 1 || r.x > sigEnd && (tsX < 0 || r.x > tsX + s * 0.8)) : rests;
     // between two close beamed notes (both shorter than a beat, stems the same way) the ink is their beam, not a rest
     rs = rs.filter(r => { const L = grp.filter(h => h.x < r.x).pop(), R = grp.find(h => h.x > r.x); return !(L && R && L.d < 1 && R.d < 1 && !!L.down === !!R.down && R.x - L.x < s * 5); });
-    const items = [...grp.map(h => { const q = headPitch(st, h.y, clef); return { x: h.x, y: h.y, p: q.letter + q.oct, d: h.d, down: !!h.down, h }; }), ...rs.map(r => ({ x: r.x, p: 'r', d: r.d }))].sort((a, b) => a.x - b.x);
+    // a tie (and the dot before it) between two notes of the same pitch is not a rest
+    rs = rs.filter(r => { const L = grp.filter(h => h.x < r.x).pop(), R = grp.find(h => h.x > r.x); return !(L && R && Math.abs(L.y - R.y) < s * 0.3 && tiedOnPage(m, st, L, R)); });
+    const items = [...grp.map(h => { const q = headPitch(st, h.y, clef); let acc = null; try { acc = pageAcc(m, st, h, heads, xa); } catch(e){} return { x: h.x, y: h.y, p: q.letter + q.oct, d: h.d, down: !!h.down, h, acc }; }), ...rs.map(r => ({ x: r.x, p: 'r', d: r.d }))].sort((a, b) => a.x - b.x);
     // ties: next note of the same pitch with an arc between (also across the barline to the next bar)
     // (in two voices the next note is the next one with its stem the same way)
     for (let i = 0; i + 1 < items.length; i++){ const a = items[i]; if (a.p === 'r') continue; const nx = items[i + 1], b = items.slice(i + 1).find(q => q.p === 'r' || q.down === a.down); if (nx && a.p === nx.p && tiedOnPage(m, st, a.h, nx.h) || b && b !== nx && a.p === b.p && tiedOnPage(m, st, a.h, b.h)) a.tie = true; }
     return items;
   });
+}
+function pageAcc(m, st, h, heads, xa){
+  // the accidental printed just left of a head, read from its upright strokes: '#', 'b', 'n' (natural) or null
+  const { W, H, dark } = m, s = st.s, D = (x, y) => x >= 0 && y >= 0 && x < W && y < H && dark[y * W + x];
+  const x0 = Math.round(Math.max(xa, h.x - s * 2.3)), x1 = Math.round(h.x - s * 0.78), y0 = Math.round(h.y - s * 2.1), y1 = Math.round(h.y + s * 1.7);
+  const others = heads.filter(o => o !== h && Math.abs(o.x - h.x) < s * 3.5 && Math.abs(o.y - h.y) < s * 4);
+  const cols = [];
+  for (let x = x0; x <= x1; x++){
+    let best = null, a = -1;
+    for (let y = y0; y <= y1 + 1; y++){
+      if (y <= y1 && D(x, y)) { if (a < 0) a = y; }
+      else if (a >= 0){ if (!best || y - a > best.b - best.a) best = { a, b: y - 1 }; a = -1; }
+    }
+    // a stroke must pass beside the head, and must not be another note's stem (it would end at that note's head)
+    if (best && best.b - best.a + 1 >= s * 1.3 && best.a < h.y && best.b > h.y - s * 0.3 &&
+        !others.some(o => Math.abs(o.x - x) < s * 1.0 && (Math.abs(o.y - best.a) < s * 0.7 || Math.abs(o.y - best.b) < s * 0.7))) cols.push({ x, a: best.a, b: best.b });
+  }
+  const strokes = []; for (const c of cols){ const g = strokes[strokes.length - 1]; if (g && c.x - g.x1 <= 1){ g.x1 = c.x; g.a = Math.min(g.a, c.a); g.b = Math.max(g.b, c.b); g.n++; } else strokes.push({ x0: c.x, x1: c.x, a: c.a, b: c.b, n: 1 }); }
+  const ok = strokes.filter(g => g.n <= s * 0.35);                  // upright strokes are thin
+  if (!ok.length) return null;
+  if (window.__dbgAcc) window.__dbgAcc.push({ x: h.x | 0, strokes: strokes.map(g => [g.x0 - (h.x | 0), g.x1 - (h.x | 0), g.a - (h.y | 0), g.b - (h.y | 0), g.n]) });
+  const R = ok[ok.length - 1], L = ok.length >= 2 ? ok[ok.length - 2] : null;
+  const gapOk = L && R.x0 - L.x1 >= s * 0.2 && R.x0 - L.x1 <= s * 1.0;
+  if (gapOk){
+    // two strokes joined by crossbars: a sharp (strokes side by side) or a natural (left one higher, right one lower)
+    let bars = 0, run = 0; for (let y = Math.min(L.a, R.a); y <= Math.max(L.b, R.b); y++){ let n = 0, c = 0; for (let x = L.x1 + 1; x < R.x0; x++){ c++; if (D(x, y)) n++; } if (c && n >= c * 0.7) run++; else { if (run) bars++; run = 0; } } if (run) bars++;
+    if (bars < 2) return null;
+    if (L.a < R.a - s * 0.45 && R.b > L.b + s * 0.45) return 'n';
+    if (Math.abs(L.a - R.a) < s * 0.6 && Math.abs(L.b - R.b) < s * 0.6 && L.a < h.y - s * 0.5 && L.b > h.y + s * 0.5) return '#';
+    return null;
+  }
+  // one stroke ending about the head with a round belly to its right: a flat
+  const g = R; if (g.x1 < h.x - s * 1.9) return null;
+  if (!(g.b > h.y - s * 0.1 && g.b < h.y + s * 0.9 && g.a < h.y - s * 1.0)) return null;
+  let belly = 0, hole = 0;
+  for (let y = Math.round(h.y - s * 0.25); y <= g.b - 1; y++){ let inside = false, crossings = 0, prev = true; for (let x = g.x1 + 1; x <= Math.min(x1, g.x1 + s * 0.9); x++){ const d = D(x, y); if (d && !prev) crossings++; if (!d && prev) inside = true; prev = d; } if (crossings >= 1) belly++; if (inside) hole++; }
+  let above = 0; for (let y = Math.round(g.a); y < h.y - s * 0.7; y++) for (let x = g.x1 + 2; x <= g.x1 + s * 0.7; x++) if (D(x, y)) above++;
+  return belly >= s * 0.25 && above < s * s * 0.12 ? 'b' : null;
 }
 function tiedOnPage(m, st, h1, h2){
   // a tie is a thin arc between two heads of the same pitch, just above or below them
@@ -1350,6 +1585,17 @@ function tiedOnPage(m, st, h1, h2){
   }
   return false;
 }
+function pageClef(m, k){
+  // treble clef: its curl hangs below the staff and its top rises above it; a bass clef stays inside the top three spaces
+  const st = m.systems[k || 0].staves[0], { W, H, dark } = m, s = st.s;
+  const box = (x0, x1, y0, y1) => { let n = 0; for (let y = Math.max(0, Math.round(y0)); y < Math.min(H, y1); y++) for (let x = Math.max(0, Math.round(x0)); x < Math.min(W, x1); x++) if (dark[y * W + x]) n++; return n; };
+  const x0 = st.xl + s * 0.2, x1 = st.xl + s * 3;
+  const below = box(x0, x1, st.bot + s * 0.4, st.bot + s * 1.8), above = box(x0, x1, st.top - s * 1.8, st.top - s * 0.4);
+  const inLow = box(x0, x1, st.top + s * 3.2, st.bot - s * 0.2), inHigh = box(x0, x1, st.top + s * 0.3, st.top + s * 2);
+  if (below > s * s * 0.15 && above > s * s * 0.1) return 'treble';
+  if (below < s * s * 0.05 && above < s * s * 0.05 && inHigh > inLow * 1.5 && inHigh > s * s * 0.4) return 'bass';
+  return null;
+}
 function pageKey(m){
   // sharps or flats of the key signature on the first staff: count the signs between the clef and the time signature or first note
   const st = m.systems[0].staves[0], { W, dark } = m, s = st.s;
@@ -1360,16 +1606,24 @@ function pageKey(m){
   const cols = [];
   for (let x = x0; x < x1; x++){ let n = 0, lo = 1e9, hi = -1, run = 0, best = 0; for (let y = y0; y <= y1; y++){ const d = dark[y * W + x]; if (d && !lineRow(y)){ n++; lo = Math.min(lo, y); hi = Math.max(hi, y); } if (d) { run++; best = Math.max(best, run); } else run = 0; } cols.push({ x, n, lo, hi, vr: best }); }
   const cl = []; let cur = null;
-  for (const c of cols){ if (c.n > 0){ if (!cur) cur = { a: c.x, b: c.x, lo: c.lo, hi: c.hi, strokes: 0, inStroke: false }; cur.b = c.x; cur.lo = Math.min(cur.lo, c.lo); cur.hi = Math.max(cur.hi, c.hi); const st2 = c.vr >= s * 1.4; if (st2 && !cur.inStroke) cur.strokes++; cur.inStroke = st2; } else if (cur){ cl.push(cur); cur = null; } }
+  for (const c of cols){ if (c.n > 0){ if (!cur) cur = { a: c.x, b: c.x, lo: c.lo, hi: c.hi, strokes: 0, inStroke: false, xs: [] }; cur.b = c.x; cur.lo = Math.min(cur.lo, c.lo); cur.hi = Math.max(cur.hi, c.hi); const st2 = c.vr >= s * 1.4; if (st2 && !cur.inStroke){ cur.strokes++; cur.xs.push(c.x); } cur.inStroke = st2; } else if (cur){ cl.push(cur); cur = null; } }
   if (cur) cl.push(cur);
-  if (window.__dbgKey) window.__dbgKey = { x0, x1, s, cl: cl.map(c => ({ a: c.a, w: c.b - c.a + 1, h: c.hi - c.lo + 1, st: c.strokes })) };
+  if (window.__dbgKey) window.__dbgKey = { x0, x1, s, top: st.top, bot: st.bot, cl: cl.map(c => ({ a: c.a, w: c.b - c.a + 1, h: c.hi - c.lo + 1, lo: c.lo, hi: c.hi, st: c.strokes, xs: c.xs })) };
   let sharps = 0, flats = 0;
   const ci = cl.findIndex(c => c.b - c.a + 1 >= s * 1.5);       // the clef (the start line and brace come before it)
   for (const c of cl.slice(ci + 1)){
     const w = c.b - c.a + 1, h = c.hi - c.lo + 1;
-    if (h >= s * 3.3 || heads.some(hd => hd.x >= c.a - s * 0.3 && hd.x <= c.b + s * 0.3)) break;   // time signature or first note: the key signature has ended                                     // the time signature: the key signature has ended
-    if (w < s * 0.35 || w > s * 1.3 || h < s * 1.3) continue;
-    if (c.strokes >= 2) sharps++; else if (c.strokes === 1) flats++;
+    // signs printed so close that they touch: upright strokes far apart are separate flats, strokes in pairs are sharps
+    if (c.strokes >= 2 && w > s * 1.3 && w <= s * 1.15 * c.strokes + s * 0.4 && h <= s * 4.8 && !heads.some(hd => !hd.hollow && hd.x >= c.a - s * 0.3 && hd.x <= c.b + s * 0.3)){
+      const gaps = c.xs.slice(1).map((x, i) => x - c.xs[i]);
+      if (gaps.every(g => g >= s * 0.75)){ flats += c.strokes; continue; }
+      if (c.strokes % 2 === 0 && gaps.every((g, i) => i % 2 ? g >= s * 0.6 : g < s * 0.75)){ sharps += c.strokes / 2; continue; }
+    }
+    if (h >= s * 3.3) break;                                     // the time signature: the key signature has ended
+    // a sharp or flat: narrow, about two to three spaces tall, one or two upright strokes (a note with its stem is taller)
+    if (w >= s * 0.35 && w <= s * 1.3 && h >= s * (c.strokes >= 2 ? 1.3 : 1.95) && h <= s * 3.2 && c.strokes >= 1 && !(sharps + flats === 0 && heads.some(hd => hd.x >= c.a - s * 0.3 && hd.x <= c.b + s * 0.3) && h > s * 3)){ if (c.strokes >= 2) sharps++; else flats++; continue; }
+    if (heads.some(hd => hd.x >= c.a - s * 0.3 && hd.x <= c.b + s * 0.3)) break;   // the first note: the key signature has ended
+    if (sharps + flats && w >= s * 0.35) break;                 // anything else after the signs (a common-time C) ends it too
   }
   return sharps && !flats ? Math.min(7, sharps) : flats && !sharps ? -Math.min(7, flats) : 0;
 }
@@ -1417,12 +1671,13 @@ function finalizeLine(m, k, L, key, clef, full, n){
     const notes = items.filter(o => o.p !== 'r');
     if (fits(sum, j) && notes.length){
       const acc = {}, sameCount = aiNotes.length === notes.length;
-      const out = items.map(o => o.tie ? { p: o.p, d: o.d, tie: true } : { p: o.p, d: o.d });
+      const out = items.map(o => Object.assign(o.tie ? { p: o.p, d: o.d, tie: true } : { p: o.p, d: o.d }, o.acc ? { pacc: o.acc } : {}));
       let ni = 0;
       out.forEach(o => {
         if (o.p === 'r') return;
         const a = sameCount ? aiNotes[ni] : null, L2 = o.p[0], oct = o.p.slice(1), mm = a && /^([A-G])([#b]*)(-?\d)$/.exec(String(a.p));
-        const accd = mm && mm[1] === L2 ? mm[2] : acc[o.p] != null ? acc[o.p] : KEY_OF(key, L2);
+        const pa = o.pacc === 'n' ? '' : o.pacc; delete o.pacc;
+        const accd = pa != null ? pa : mm && mm[1] === L2 ? mm[2] : acc[o.p] != null ? acc[o.p] : KEY_OF(key, L2);
         acc[o.p] = accd; o.p = L2 + accd + oct;
         if (a){
           for (const f of ['dyn', 'art', 'fermata', 'orn', 'slur', 'hairpin', 'l']) if (a[f] != null) o[f] = a[f];     // ties come from the page only
@@ -1511,7 +1766,7 @@ function checkPitches(m, k, L, key, clef){
   });
   return { ok };
 }
-window.__paRead = { deskew, unspread, pageBars, pageRepeats, pageKey, findHeads1, loadBitmap, measureStaves, cropLine, findHeads, headPitch, checkPitches, headBeats, findRests };   // for testing the line finder
+window.__paRead = { deskew, pageClef, unspread, pageBars, pageRepeats, pageKey, pageAcc, findHeads1, loadBitmap, measureStaves, cropLine, findHeads, headPitch, checkPitches, headBeats, findRests };   // for testing the line finder
 async function gemRead(f, signal){
   try { const lr = await gemReadLines(f, signal); if (lr){ store.set('gmodel', lr.lineModels.join(',')); return fromBars(lr); } }
   catch(e){ if (signal.aborted) throw e; console.warn('line reading failed, reading the whole page', e); }
@@ -1657,12 +1912,37 @@ function fromBars(r){
 }
 async function photoChosen(f){
   if (!f) return;
-  const url = URL.createObjectURL(f);
+  const isPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+  let url = isPdf ? '' : URL.createObjectURL(f), phase = 'Reading the notes…';
   const t0 = Date.now();
-  $('omS').innerHTML = `<h2 id="omT">Reading the music…</h2><div class="wait"><div class="spin"></div><span id="omW">This can take a minute or two.</span></div><img alt="Your picture" src="${url}"><div class="row"><button class="btn" data-o="stop">Stop</button></div>`;
+  $('omS').innerHTML = `<h2 id="omT">Reading the music…</h2><div class="wait"><div class="spin"></div><span id="omW">This can take a minute or two.</span></div><img alt="Your picture" id="omImg" ${url ? `src="${url}"` : ''}><div class="row"><button class="btn" data-o="stop">Stop</button></div>`;
   $('om').hidden = false;
-  const tick = setInterval(() => { const w = $('omW'); if (w) w.textContent = `Reading the notes… ${Math.round((Date.now() - t0) / 1000)} s. This can take a minute or two.`; }, 1000);
-  const fail = msg => { clearInterval(tick); URL.revokeObjectURL(url); $('omS').innerHTML = `<h2 id="omT">Could not read the score</h2><p class="err"></p><div class="row"><button class="btn" data-o="x">Close</button><button class="btn" data-o="retry">Try another</button></div>`; $('omS').querySelector('.err').textContent = msg; };
+  const tick = setInterval(() => { const w = $('omW'); if (w) w.textContent = `${phase} ${Math.round((Date.now() - t0) / 1000)} s. This can take a minute or two.`; }, 1000);
+  const fail = msg => { clearInterval(tick); if (url) URL.revokeObjectURL(url); $('omS').innerHTML = `<h2 id="omT">Could not read the score</h2><p class="err"></p><div class="row"><button class="btn" data-o="x">Close</button><button class="btn" data-o="retry">Try another</button></div>`; $('omS').querySelector('.err').textContent = msg; };
+  const baseTitle = f.name && !/^image\.|^IMG_|^photo/i.test(f.name) ? f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() : '';
+  let pic = f;
+  const ctl0 = photoCtl = new AbortController();
+  if (isPdf){
+    try { phase = 'Opening the PDF…'; const r = await pdfToImage(f); pic = r.blob; url = URL.createObjectURL(pic); const im = $('omImg'); if (im) im.src = url; }
+    catch(e){ console.warn(e); return fail('This PDF could not be opened. If it came from a music program, export MusicXML from that program and open that file instead.'); }
+  }
+  // 1. the free score scanner (exact on clean prints and PDFs); if it is not there or finds nothing, this device reads the picture
+  if (omrUrl()){
+    phase = 'Reading with the score scanner…';
+    try {
+      const mxl = await omrRead(isPdf ? f : await forScanner(f), ctl0.signal, () => { phase = 'Waking the free score scanner…'; });
+      if (mxl && mxl.length > 200){
+        clearInterval(tick); photoCtl = null; $('om').hidden = true;
+        const id = Date.now().toString(36);
+        await vdb.set('pic-' + id, pic).catch(() => {});
+        saveEntry({ id, title: baseTitle || 'Photo score ' + new Date().toLocaleDateString(), kind: 'mxl', data: b64(mxl), fromPhoto: true, by: 'scanner' });
+        setTimeout(() => openCheck(id), 600);
+        return;
+      }
+    } catch(e){ if (ctl0.signal.aborted){ clearInterval(tick); if (url) URL.revokeObjectURL(url); return; } console.warn('scanner', e); }
+    phase = 'Reading the notes…';
+  }
+  f = pic;
   const sample = window.claude ? await getSampler() : null;
   const lim = sample ? await sample.limits().catch(() => null) : null;
   const useClaude = !!(lim && lim.images);
@@ -1675,8 +1955,11 @@ async function photoChosen(f){
     if (!r || r.error || !Array.isArray(r.notes) || !r.notes.length) return fail('No music was found in this picture. Take the photo straight on, in good light, with the whole line of music in the frame.');
     const xml = jsonToMusicXML(r);
     URL.revokeObjectURL(url); $('om').hidden = true;
-    const title = String(r.title || '').trim() || 'Photo score ' + new Date().toLocaleDateString();
-    saveEntry({ id: Date.now().toString(36), title, kind: 'xml', data: xml, fromPhoto: true });
+    const title = String(r.title || '').trim() || baseTitle || 'Photo score ' + new Date().toLocaleDateString();
+    const id = Date.now().toString(36);
+    await vdb.set('pic-' + id, pic).catch(() => {});
+    saveEntry({ id, title, kind: 'xml', data: xml, fromPhoto: true });
+    setTimeout(() => openCheck(id), 600);
   } catch (e) {
     clearInterval(tick); photoCtl = null;
     const c = e && e.code;
@@ -1783,6 +2066,12 @@ function jsonToMusicXML(r){
 
 $('file').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return;
+  if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) return photoChosen(f);
+  if (/\.msc[zx]$/i.test(f.name)){
+    try { const xml = await msczToMusicXML(f); saveEntry({ id: Date.now().toString(36), title: f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() || 'My score', kind: 'xml', data: xml }); }
+    catch(err){ alertBox(`This MuseScore file could not be opened (${err.message || err}). In MuseScore choose File, Export, MusicXML, and open that file here.`); }
+    return;
+  }
   const isMidi = /\.midi?$/i.test(f.name), isMxl = /\.mxl$/i.test(f.name);
   let data;
   if (isMidi || isMxl){ const u = new Uint8Array(await f.arrayBuffer()); let b = ''; for (let i = 0; i < u.length; i += 8192) b += String.fromCharCode(...u.subarray(i, i + 8192)); data = btoa(b); }
@@ -2023,7 +2312,7 @@ function fitXylo(notes){                    // octave that fits the class glocke
 }
 function finishSong(e, o){
   const notes = fitXylo(o.notes), bpb = o.num * 4 / o.den, tempo = Math.round(Math.min(Math.max(o.tempo || 100, 30), 240));
-  return Object.assign({ custom: true, id: e.id, kind: e.kind, title: o.title || e.title, n: 0, time: `${o.num}/${o.den}`, beatsPerBar: bpb,
+  return Object.assign({ custom: true, id: e.id, kind: e.kind, title: (e.fromPhoto ? e.title : o.title) || e.title, n: 0, time: `${o.num}/${o.den}`, beatsPerBar: bpb,
     tempo, slowTempo: Math.round(tempo * 0.7), level: 'your score', notes, hasLyrics: notes.some(n => n[3]), barX: o.barX || [], noteX: o.noteX || [], acc: o.acc || [] }, o.extra || {});
 }
 async function buildCustom(e){
@@ -2147,6 +2436,132 @@ function parseMidi(u){
   notes.sort((a, b) => a[0] - b[0] || b[2] - a[2]);
   return { notes, acc, tempo: tempo || 100, num, den, title };
 }
+
+/* ---- Check a read score against its photo; tap a wrong note to fix it ---- */
+let ck = null;
+const STEPS = 'CDEFGAB', SHARPS_ORDER = 'FCGDAEB';
+const keyAlter = (fifths, step) => fifths > 0 && SHARPS_ORDER.slice(0, fifths).includes(step) ? 1 : fifths < 0 && SHARPS_ORDER.split('').reverse().join('').slice(0, -fifths).includes(step) ? -1 : 0;
+async function openCheck(id){
+  const e = myList().find(x => x.id === id) || tempScores[id]; if (!e || e.kind === 'midi') return;
+  const pic = await vdb.get('pic-' + id).catch(() => null);
+  let xml; try { xml = await mxlText(e); } catch(err){ return; }
+  ck = { id, e, doc: new DOMParser().parseFromString(xml, 'application/xml'), sel: null, changed: false };
+  const im = $('ckPicImg'); if (im.src) URL.revokeObjectURL(im.src); im.removeAttribute('src');
+  if (pic) im.src = URL.createObjectURL(pic);
+  $('ck').classList.toggle('nopic', !pic); $('ckPic').style.setProperty('--z', 1);
+  $('ckNote').textContent = pic ? 'Compare with your photo, bar by bar. Tap a wrong note to fix it.' : 'Tap a wrong note to fix it.';
+  $('ck').hidden = false; ckEdit(null);
+  await ckRender();
+}
+function ckIndex(){
+  // every note of the MusicXML with its bar, staff, voice, start (in whole notes), key and divisions
+  const L = [], parts = [...ck.doc.querySelectorAll('part')]; let staffBase = 0;
+  for (const part of parts){
+    let div = 1, fifths = 0, nStaves = 1;
+    [...part.querySelectorAll(':scope > measure')].forEach((ms, mi) => {
+      let t = 0, last = 0;
+      for (const el of ms.children){
+        if (el.tagName === 'attributes'){ const d = el.querySelector('divisions'); if (d) div = +d.textContent || 1; const f = el.querySelector('key fifths'); if (f) fifths = +f.textContent || 0; const sv = el.querySelector('staves'); if (sv) nStaves = +sv.textContent || 1; }
+        else if (el.tagName === 'backup') t -= +(el.querySelector('duration')?.textContent || 0);
+        else if (el.tagName === 'forward') t += +(el.querySelector('duration')?.textContent || 0);
+        else if (el.tagName === 'note'){
+          const dur = +(el.querySelector(':scope > duration')?.textContent || 0), chord = !!el.querySelector(':scope > chord');
+          const start = chord ? last : t; if (!chord){ last = t; t += dur; }
+          if (el.querySelector(':scope > grace')) continue;
+          const p = el.querySelector(':scope > pitch');
+          L.push({ el, mi, staff: staffBase + (+(el.querySelector(':scope > staff')?.textContent || 1)) - 1, voice: el.querySelector(':scope > voice')?.textContent || '1', start: start / div / 4, step: p ? p.querySelector('step').textContent : null, oct: p ? +p.querySelector('octave').textContent : null, fifths, div });
+        }
+      }
+    });
+    staffBase += nStaves;
+  }
+  return L;
+}
+async function ckRender(){
+  const O = await loadOSMD(), host = $('ckScoreIn');
+  host.innerHTML = '';
+  const osmd = new O.OpenSheetMusicDisplay(host, { autoResize: false, backend: 'svg', drawTitle: false, drawSubtitle: false, drawComposer: false, drawLyricist: false, drawCredits: false, drawPartNames: false, drawMeasureNumbers: true, drawMetronomeMarks: false, autoBeam: !ck.doc.querySelector('beam') });
+  await osmd.load(new XMLSerializer().serializeToString(ck.doc).replace(/<credit\b[\s\S]*?<\/credit>|<creator\b[^>]*>[\s\S]*?<\/creator>|<creator\b[^>]*\/>/g, ''));
+  osmd.zoom = Math.max(0.55, Math.min(1, host.clientWidth / 900)); osmd.render();
+  const idx = ckIndex(), map = [];
+  osmd.GraphicSheet.MeasureList.forEach(row => row.forEach(gm => { if (!gm) return; gm.staffEntries.forEach(se => se.graphicalVoiceEntries.forEach(gve => gve.notes.forEach(gn => {
+    const sn = gn.sourceNote; if (!sn) return;
+    const mi = sn.SourceMeasure.measureListIndex, staff = sn.ParentStaffEntry.ParentStaff.idInMusicSheet, start = sn.ParentVoiceEntry.Timestamp.RealValue;
+    const step = sn.Pitch ? STEPS[[0, 2, 4, 5, 7, 9, 11].indexOf(sn.Pitch.FundamentalNote)] : null, oct = sn.Pitch ? sn.Pitch.Octave + 3 : null;
+    const cand = idx.filter(o => o.mi === mi && o.staff === staff && Math.abs(o.start - start) < 1e-3 && !map.some(m => m.x === o));
+    const x = cand.find(o => o.step === step && o.oct === oct) || cand.find(o => (o.step == null) === (step == null)) || cand[0];
+    const g = gn.getSVGGElement ? gn.getSVGGElement() : null;
+    if (x && g) map.push({ x, g });
+  }))); }));
+  ck.map = map;
+  if (ck.sel){ const m = map.find(o => o.x.el === ck.sel.el); if (m){ ck.sel = m.x; m.g.classList.add('cksel'); } else ckEdit(null); }
+}
+$('ckScoreIn').addEventListener('click', ev => {
+  if (!ck || !ck.map) return;
+  let best = null, bd = 1e9;
+  for (const m of ck.map){ const r = m.g.getBoundingClientRect(); const dx = Math.max(r.left - ev.clientX, 0, ev.clientX - r.right), dy = Math.max(r.top - ev.clientY, 0, ev.clientY - r.bottom), d = dx * dx + dy * dy; if (d < bd){ bd = d; best = m; } }
+  if (!best || bd > 900) return;
+  ck.map.forEach(m => m.g.classList.remove('cksel')); best.g.classList.add('cksel'); ckEdit(best.x);
+});
+function ckEdit(x){
+  ck && (ck.sel = x); $('ckEd').hidden = !x;
+  if (!x) return;
+  const el = x.el, rest = !el.querySelector(':scope > pitch'), p = el.querySelector(':scope > pitch');
+  const alt = p ? +(p.querySelector('alter')?.textContent || 0) : 0, typ = el.querySelector(':scope > type')?.textContent || '', dot = el.querySelectorAll(':scope > dot').length;
+  $('ckWhat').textContent = rest ? 'Rest' : p.querySelector('step').textContent + (alt > 0 ? '♯' : alt < 0 ? '♭' : '') + p.querySelector('octave').textContent;
+  $('ckEd').querySelectorAll('[data-len]').forEach(b => b.setAttribute('aria-pressed', b.dataset.len === typ));
+  $('ckEd').querySelector('[data-k=dot]').setAttribute('aria-pressed', dot > 0);
+  $('ckEd').querySelector('[data-k=tie]').setAttribute('aria-pressed', !!el.querySelector(':scope > tie[type=start]'));
+  $('ckEd').querySelector('[data-k=rest]').textContent = rest ? 'Make it a note' : 'Make it a rest';
+  $('ckEd').querySelectorAll('.np').forEach(b => b.disabled = rest);
+}
+function ckPut(el, tag, after){        // the child element tag, made if missing, placed after the last of the given tags
+  let c = el.querySelector(':scope > ' + tag); if (c) return c;
+  c = ck.doc.createElementNS(el.namespaceURI, tag);
+  const ref = [...el.children].filter(k => after.includes(k.tagName)).pop();
+  if (ref) ref.after(c); else el.prepend(c);
+  return c;
+}
+const LEN = { whole: 4, half: 2, quarter: 1, eighth: 0.5, '16th': 0.25, '32nd': 0.125 };
+function ckDo(k, v){
+  const x = ck && ck.sel; if (!x) return; const el = x.el, doc = ck.doc, p = el.querySelector(':scope > pitch');
+  const setDur = () => { const t = el.querySelector(':scope > type')?.textContent || 'quarter', dots = el.querySelectorAll(':scope > dot').length; let q = LEN[t] || 1, a = q; for (let i = 0; i < dots; i++){ a /= 2; q += a; } const tm = el.querySelector(':scope > time-modification'); if (tm) q = q * (+tm.querySelector('normal-notes').textContent) / (+tm.querySelector('actual-notes').textContent); ckPut(el, 'duration', ['pitch', 'rest', 'unpitched', 'chord', 'grace', 'cue']).textContent = Math.round(q * 4 * x.div); };
+  const setAcc = a => { const al = p.querySelector('alter'); if (a){ if (al) al.textContent = a; else { const n = doc.createElementNS(el.namespaceURI, 'alter'); n.textContent = a; p.querySelector('step').after(n); } } else if (al) al.remove(); };
+  const mark = a => { const acc = ckPut(el, 'accidental', ['pitch', 'rest', 'duration', 'tie', 'instrument', 'voice', 'type', 'dot']); acc.textContent = a > 0 ? 'sharp' : a < 0 ? 'flat' : 'natural'; };
+  if (k === 'up' || k === 'down'){
+    if (!p) return; const st = p.querySelector('step'), oc = p.querySelector('octave'); let i = STEPS.indexOf(st.textContent) + (k === 'up' ? 1 : -1), o = +oc.textContent;
+    if (i > 6){ i = 0; o++; } if (i < 0){ i = 6; o--; }
+    st.textContent = STEPS[i]; oc.textContent = o; setAcc(keyAlter(x.fifths, STEPS[i])); el.querySelector(':scope > accidental')?.remove();
+  }
+  else if (k === 'acc'){ if (!p) return; setAcc(+v); mark(+v); }
+  else if (k === 'len'){ ckPut(el, 'type', ['pitch', 'rest', 'duration', 'tie', 'instrument', 'voice']).textContent = v; setDur(); el.querySelector(':scope > rest')?.removeAttribute('measure'); }
+  else if (k === 'dot'){ const d = el.querySelector(':scope > dot'); if (d) el.querySelectorAll(':scope > dot').forEach(n => n.remove()); else ckPut(el, 'dot', ['pitch', 'rest', 'duration', 'tie', 'instrument', 'voice', 'type']); setDur(); }
+  else if (k === 'tie'){
+    const on = !el.querySelector(':scope > tie[type=start]');
+    const tieOn = (n, type, yes) => { n.querySelectorAll(`:scope > tie[type=${type}]`).forEach(t => t.remove()); n.querySelectorAll(`notations > tied[type=${type}]`).forEach(t => t.remove()); if (!yes) return; const t = doc.createElementNS(n.namespaceURI, 'tie'); t.setAttribute('type', type); (n.querySelector(':scope > duration')).after(t); const ns = ckPut(n, 'notations', ['pitch', 'rest', 'duration', 'tie', 'instrument', 'voice', 'type', 'dot', 'accidental', 'time-modification', 'stem', 'notehead', 'staff', 'beam']); const td = doc.createElementNS(n.namespaceURI, 'tied'); td.setAttribute('type', type); ns.appendChild(td); };
+    if (!p) return; tieOn(el, 'start', on);
+    const idx = ckIndex(), me = idx.findIndex(o => o.el === el), nx = idx.slice(me + 1).find(o => o.staff === x.staff && o.voice === x.voice && o.step === x.step && o.oct === x.oct);
+    if (nx) tieOn(nx.el, 'stop', on);
+  }
+  else if (k === 'rest'){
+    if (p){ const r = doc.createElementNS(el.namespaceURI, 'rest'); p.replaceWith(r); ['tie', 'accidental', 'notations', 'stem', 'beam'].forEach(t => el.querySelectorAll(':scope > ' + t).forEach(n => n.remove())); }
+    else { const r = el.querySelector(':scope > rest'), prev = ckIndex().filter(o => o.step && o.staff === x.staff && (o.mi < x.mi || o.mi === x.mi && o.start < x.start)).pop(); const np = doc.createElementNS(el.namespaceURI, 'pitch'); const stp = prev ? prev.step : 'B', oct = prev ? prev.oct : 4; np.innerHTML = ''; const a = doc.createElementNS(el.namespaceURI, 'step'); a.textContent = stp; const b2 = doc.createElementNS(el.namespaceURI, 'octave'); b2.textContent = oct; np.append(a, b2); r.replaceWith(np); const al = keyAlter(x.fifths, stp); if (al){ const n = doc.createElementNS(el.namespaceURI, 'alter'); n.textContent = al; a.after(n); } if (!el.querySelector(':scope > type')) ckPut(el, 'type', ['pitch', 'duration', 'tie', 'voice']).textContent = 'quarter'; }
+  }
+  ck.changed = true; $('ckSave').disabled = false;
+  ckRender().then(() => ckEdit(ck.sel));
+}
+$('ckEd').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; if (b.dataset.len) return ckDo('len', b.dataset.len); if (b.dataset.acc != null) return ckDo('acc', b.dataset.acc); if (b.dataset.k === 'done'){ ck.map.forEach(m => m.g.classList.remove('cksel')); return ckEdit(null); } ckDo(b.dataset.k); });
+$('ckClose').onclick = () => { $('ck').hidden = true; };
+$('ckSave').onclick = () => {
+  if (!ck) return;
+  const xml = new XMLSerializer().serializeToString(ck.doc), L = myList(), e = L.find(x => x.id === ck.id) || tempScores[ck.id];
+  if (e){ e.kind = 'xml'; e.data = xml; e.checked = true; if (L.includes(e)) store.set('my', L); }
+  $('ck').hidden = true; route();
+};
+$('ckZin').onclick = () => { const z = Math.min(4, +getComputedStyle($('ckPic')).getPropertyValue('--z') * 1.4); $('ckPic').style.setProperty('--z', z); };
+$('ckZout').onclick = () => { const z = Math.max(1, +getComputedStyle($('ckPic')).getPropertyValue('--z') / 1.4); $('ckPic').style.setProperty('--z', z); };
+window.__ck = () => ck; window.__imp = { mscxToMusicXML, msczToMusicXML, unzip, mxlText };
+$('ckBtn').onclick = () => { if (song && song.custom) openCheck(song.id); };
 
 renderMine();
 fetch('songs.json').then(r => r.json()).then(d => { SONGS = d.map(x => Object.assign(x, { hasLyrics: x.notes.some(n => n[3]) })); renderList(); route(); })
