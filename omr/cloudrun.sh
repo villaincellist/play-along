@@ -21,6 +21,8 @@ gcloud config set project "$PROJECT" --quiet >/dev/null
 gcloud billing projects link "$PROJECT" --billing-account="$BILL" --quiet >/dev/null
 say "3/5 Turning on Cloud Run and Cloud Build (takes a minute)"
 gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com --quiet
+PN=$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')
+gcloud projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:$PN-compute@developer.gserviceaccount.com" --role=roles/run.builder --condition=None --quiet >/dev/null 2>&1 || true
 say "4/5 Building and starting the scanner (about 5 minutes)"
 rm -rf ~/play-along-omr && git clone -q --depth 1 https://github.com/villaincellist/play-along ~/play-along-omr
 gcloud run deploy omr --source ~/play-along-omr/omr --region "$REGION" --allow-unauthenticated \
