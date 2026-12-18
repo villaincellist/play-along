@@ -149,7 +149,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--G);outline-offset:2
     <small>Open a picture of a printed score, take a photo of one with the camera, or open a MusicXML or MIDI file. The xylophone or piano plays exactly its notes. Opened scores stay on this device under "My scores". Tap the share arrow next to one to send it to your students: their phone, tablet or laptop gets the same song.</small>
     <div class="mine" id="mine"></div>
   </div>
-  <input type="file" id="file" accept=".musicxml,.xml,.mxl,.mid,.midi,.mscz,.mscx,.pdf,application/pdf,application/vnd.recordare.musicxml+xml,audio/midi" hidden>
+  <input type="file" id="file" accept=".musicxml,.xml,.mxl,.mid,.midi,.kar,.mscz,.mscx,.gp,.gp3,.gp4,.gp5,.gpx,.gtp,.ptb,.abc,.mei,.txt,.pdf,application/pdf,application/vnd.recordare.musicxml+xml,audio/midi" hidden>
   <input type="file" id="pic" accept="image/*,application/pdf,.pdf" hidden>
   <input type="file" id="cam" accept="image/*" capture="environment" hidden>
   <input type="file" id="vfile" accept="audio/*,video/*,.m4a,.mp3,.wav,.aac,.caf,.qta,.ogg,.webm,.mov,.mp4" hidden>
@@ -766,6 +766,7 @@ $('shareBtn').onclick = () => { if (!song || !song.custom) return; const e = myL
 const IC = {
   file: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6"/><path d="M10 17V12l4-1v5"/><circle cx="9" cy="17" r="1.4"/><circle cx="13" cy="16" r="1.4"/></svg>',
   pic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>',
+  link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg>',
   cam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>'
 };
 let photoCtl = null;
@@ -774,7 +775,8 @@ function omMenu(){
   $('omS').innerHTML = `<h2 id="omT">Open a score</h2><p>The xylophone or piano will play exactly the notes in it.</p>
     <button class="ch" data-o="pic">${IC.pic}<span>Open a picture or PDF of a score<small>A photo, scan or PDF of printed music</small></span></button>
     <button class="ch" data-o="cam">${IC.cam}<span>Use the camera<small>Take a photo of the music now</small></span></button>
-    <button class="ch" data-o="file">${IC.file}<span>Open a music file<small>The exact way: MusicXML, MuseScore (.mscz) or MIDI</small></span></button>
+    <button class="ch" data-o="file">${IC.file}<span>Open a music file<small>The exact way: MuseScore, MusicXML, MIDI, Guitar Pro, ABC</small></span></button>
+    <button class="ch" data-o="link">${IC.link}<span>Paste a link or music text<small>A link to a score file, or ABC / MusicXML text copied from a website</small></span></button>
     <div class="row"><button class="btn" data-o="x">Cancel</button></div>`;
   $('om').hidden = false; $('omS').querySelector('.ch').focus(); omrWake();
 }
@@ -786,6 +788,10 @@ $('om').addEventListener('click', e => {
   if (o === 'x') return omClose();
   if (o === 'retry'){ omMenu(); return; }
   if (o === 'stop'){ omClose(); return; }
+  if (o === 'link'){ $('omS').innerHTML = `<h2 id="omT">Paste a link or music text</h2><p>A link to a score file (MuseScore, MusicXML, MIDI, Guitar Pro, ABC, PDF or picture), or the ABC or MusicXML text of a tune copied from a website.</p>
+      <textarea id="omLink" rows="6" style="width:100%;font:15px/1.4 ui-monospace,monospace;border:2px solid var(--line);border-radius:12px;padding:10px" placeholder="https://…  or  X:1 …"></textarea>
+      <div class="row"><button class="btn" data-o="x">Cancel</button><button class="btn pri" data-o="linkgo">Open</button></div>`; $('omLink').focus(); return; }
+  if (o === 'linkgo'){ const t = $('omLink').value.trim(); if (t) openLink(t); return; }
   const inp = o === 'file' ? 'file' : o === 'pic' ? 'pic' : o === 'cam' ? 'cam' : null;
   if (inp){ $('om').hidden = true; $(inp).value = ''; $(inp).click(); }
 });
@@ -901,13 +907,58 @@ async function msczByMuseScore(u, fmt){
       let y = 0; ims.forEach((im, i) => { g.drawImage(im, 0, y, w, sz[i][1]); y += sz[i][1]; if (i) { g.fillStyle = '#bbb'; g.fillRect(0, y - sz[i][1], w, 3); } im.close && im.close(); });
       pic = await new Promise(r => cv.toBlob(r, 'image/png'));
     } catch(e){ console.warn('MuseScore pages', e); }
-    return { xml, pic, title: (meta.title || '').trim() };
+    return { xml, pic, title: /^untitled/i.test((meta.title || '').trim()) ? '' : (meta.title || '').trim() };
   } finally { try { sc.destroy(); } catch(e){} }
 }
+// files MuseScore itself opens: its own, MIDI, Guitar Pro and Power Tab
+const MS_EXT = /\.(mscz|mscx|midi?|kar|gp|gp3|gp4|gp5|gpx|gtp|ptb)$/i;
+const msFmt = name => { const x = name.split('.').pop().toLowerCase(); return x === 'mid' ? 'midi' : x; };
+/* ---- ABC and MEI (folk-tune websites, music libraries) turned into MusicXML by acorde (MIT/Apache, lib/acorde) ---- */
+let acP = null;
+function loadAcorde(){ return acP ||= import('./lib/acorde/acorde_wasm.js').then(async m => { await m.default({ module_or_path: 'lib/acorde/acorde_wasm_bg.wasm' }); return m; }).catch(e => { acP = null; throw e; }); }
+async function textToMusicXML(text, kind){
+  const A = await loadAcorde();
+  if (kind === 'abc') text = text.replace(/\r/g, '').split(/\n(?=\s*X:)/).find(t => /^\s*K:/m.test(t)) || text;   // the first tune of a page
+  const xml = A.serialize_musicxml(kind === 'mei' ? A.parse_mei(text) : A.parse_abc(text));
+  return kind === 'abc' ? abcEndings(text, xml) : xml;
+}
+// acorde leaves out ABC's 1st/2nd endings (|1 ... :|2 ...): find them in the tune text and add them to the bars
+function abcEndings(abc, xml){
+  const body = abc.split('\n').filter(l => !/^\s*([A-Za-z]:|%)/.test(l) || /^\s*[KLMQ]:.*\|/.test(l)).join('\n')
+    .replace(/%.*$/gm, '').replace(/"[^"]*"/g, '').replace(/![^!\n]*!|\+[^+\n]*\+/g, '').replace(/\[[A-Za-z]:[^\]]*\]/g, '').replace(/\{[^}]*\}/g, 'x');
+  const parts = body.split(/(\[[1-9][,\-\d]*|:*\|+\]?\s*\[?[1-9][,\-\d]*|::|:*[|\]]+:*|\[\|:*)/);
+  const ends = []; let m = 0, filled = false, open = null;
+  for (let i = 0; i < parts.length; i++){
+    const t = parts[i]; if (!t) continue;
+    if (i % 2 === 0){ if (/[A-Ga-gzx]/.test(t)) filled = true; continue; }
+    const bar = /[|\]]|::/.test(t), num = /([1-9][,\-\d]*)\s*$/.exec(t), strong = /\|\||\|\]|\[\||:/.test(t);
+    if (bar && filled){ m++; filled = false; }
+    if (open && bar && (strong || num)){ open.stop = m - 1; open.rep = /:\s*$|^:|:\|/.test(t.replace(/[1-9,\-\s]+$/, '')); ends.push(open); open = null; }
+    if (num) open = { n: num[1].replace(/-/g, ','), start: m };
+  }
+  if (open){ open.stop = Math.max(open.start, m - (filled ? 0 : 1)); ends.push(open); }
+  if (!ends.length) return xml;
+  const doc = new DOMParser().parseFromString(xml, 'application/xml'), ns = doc.documentElement.namespaceURI;
+  const mk = (tag, at = {}) => { const e = doc.createElementNS(ns, tag); for (const k in at) e.setAttribute(k, at[k]); return e; };
+  const barAt = (ms, loc) => { let b = [...ms.children].find(c => c.tagName === 'barline' && (c.getAttribute('location') || 'right') === loc);
+    if (!b){ b = mk('barline', { location: loc }); if (loc === 'left'){ const a = [...ms.children].find(c => c.tagName === 'attributes'); a ? a.after(b) : ms.prepend(b); } else ms.append(b); } return b; };
+  for (const part of doc.querySelectorAll('part')){
+    const M = [...part.children].filter(c => c.tagName === 'measure');
+    ends.forEach((e, k) => {
+      if (!M[e.start] || !M[e.stop]) return;
+      const l = barAt(M[e.start], 'left'), es = mk('ending', { number: e.n, type: 'start' }); es.textContent = e.n + '.';
+      const rp = [...l.children].find(c => c.tagName === 'repeat'); rp ? rp.before(es) : l.append(es);
+      const r = barAt(M[e.stop], 'right'), et = mk('ending', { number: e.n, type: e.rep ? 'stop' : 'discontinue' });
+      const rr = [...r.children].find(c => c.tagName === 'repeat'); rr ? rr.before(et) : r.append(et);
+    });
+  }
+  return new XMLSerializer().serializeToString(doc);
+}
+const looksAbc = t => /^\s*X:\s*\d*/m.test(t) && /^\s*K:/m.test(t);
 async function msczToMusicXML(f){
   const u = new Uint8Array(await f.arrayBuffer());
-  try { return await msczByMuseScore(u, /\.mscx$/i.test(f.name) ? 'mscx' : 'mscz'); }
-  catch(e){ console.warn('MuseScore engine failed, using the simple reader', e); }
+  try { return await msczByMuseScore(u, msFmt(f.name)); }
+  catch(e){ if (!/\.msc[zx]$/i.test(f.name)) throw e; console.warn('MuseScore engine failed, using the simple reader', e); }
   return { xml: await msczSimple(f, u), pic: null, title: '' };
 }
 async function msczSimple(f, u){
@@ -2118,18 +2169,59 @@ function jsonToMusicXML(r){
   return `<?xml version="1.0" encoding="UTF-8"?><score-partwise version="3.1"><work><work-title>${xe(r.title || '')}</work-title></work><part-list><score-part id="P1"><part-name>Melody</part-name></score-part>${p2 ? `<score-part id="P2"><part-name>${r.grand ? 'Left hand' : 'Accompaniment'}</part-name></score-part>` : ''}</part-list><part id="P1">${p1}</part>${p2 ? `<part id="P2">${p2}</part>` : ''}</score-partwise>`;
 }
 
-$('file').addEventListener('change', async e => {
-  const f = e.target.files[0]; if (!f) return;
+$('file').addEventListener('change', e => { const f = e.target.files[0]; if (f) openFile(f); });
+async function openLink(t){
+  const say = m => { $('omS').innerHTML = `<h2 id="omT">Paste a link or music text</h2><p>${m}</p><div class="row"><button class="btn" data-o="link">Try again</button><button class="btn" data-o="x">Close</button></div>`; };
+  if (!/^https?:\/\//i.test(t)){
+    if (/<score-(partwise|timewise)[\s>]/.test(t)){ $('om').hidden = true; return openFile(new File([t], 'Pasted score.musicxml')); }
+    if (/<mei[\s>]/.test(t)){ $('om').hidden = true; return openFile(new File([t], 'Pasted score.mei')); }
+    if (looksAbc(t)){ $('om').hidden = true; return openFile(new File([t], 'Pasted tune.abc')); }
+    return say('This is not a link or music text the app knows. Paste a link that starts with https://, or ABC text (with X: and K: lines), or MusicXML text.');
+  }
+  let u; try { u = new URL(t); } catch(e){ return say('This link is not complete. Copy it again from the address bar.'); }
+  if (/(^|\.)musescore\.com$/i.test(u.hostname)) return say('MuseScore.com shows only pictures of a score; the notes are in its file. On that page tap <b>Download</b>, choose <b>MSCZ</b> (or MusicXML), then come back and use <b>Open a music file</b>. That gives the exact score, every note as MuseScore has it.');
+  if (/(^|\.)github\.com$/i.test(u.hostname) && /\/blob\//.test(u.pathname)){ u = new URL('https://raw.githubusercontent.com' + u.pathname.replace('/blob/', '/')); }
+  $('omS').innerHTML = `<h2 id="omT">Opening the link…</h2><p>${esc(u.hostname)}</p>`;
+  let r; try { r = await fetch(u.href); } catch(e){ r = null; }
+  if (!r || !r.ok) return say(`${esc(u.hostname)} does not let other apps take its files. Open the link in the browser, download the file there, then use <b>Open a music file</b>.`);
+  const blob = await r.blob(), ct = (r.headers.get('content-type') || blob.type || '').toLowerCase();
+  let name = decodeURIComponent(u.pathname.split('/').pop() || 'score');
+  const cd = /filename\*?=(?:UTF-8'')?"?([^";]+)/i.exec(r.headers.get('content-disposition') || ''); if (cd) name = decodeURIComponent(cd[1]);
+  if (!/\.[a-z0-9]{2,6}$/i.test(name)) name += /pdf/.test(ct) ? '.pdf' : /png/.test(ct) ? '.png' : /jpe?g/.test(ct) ? '.jpg' : /midi/.test(ct) ? '.mid' : /xml/.test(ct) ? '.musicxml' : '';
+  if (/html/.test(ct) || /\.html?$/i.test(name)){
+    const h = (await blob.text()).replace(/<(script|style)[\s\S]*?<\/\1>/gi, '').replace(/<(br|\/?p|\/?pre|\/?div|\/?textarea|\/?li|\/?tr)\b[^>]*>/gi, '\n').replace(/<[^>]+>/g, '')
+      .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
+    const abc = /(^|\n)[ \t]*X:[ \t]*\d+[\s\S]*?\n[ \t]*K:[^\n]*\n[\s\S]*?(?=\n[ \t]*\n|\n[ \t]*X:|$)/.exec(h);
+    if (abc){ $('om').hidden = true; return openFile(new File([abc[0].trim()], 'Tune.abc')); }
+    return say('This link opens a web page, not a score file. On that page find the download link for the file (MuseScore, MusicXML, MIDI, PDF), copy that link, and paste it here. Or download the file and use <b>Open a music file</b>.');
+  }
+  $('om').hidden = true;
+  const f = new File([blob], name, { type: ct });
+  if (/^image\//.test(ct) || /\.(png|jpe?g|webp|heic|gif)$/i.test(name)) return photoChosen(f);
+  return openFile(f);
+}
+async function openFile(f){
   if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) return photoChosen(f);
-  if (/\.msc[zx]$/i.test(f.name)){
-    showMsg('Opening the MuseScore file…');
-    try { const r = await msczToMusicXML(f), id = Date.now().toString(36);
-      if (r.pic) await vdb.set('pic-' + id, r.pic).catch(() => {});
-      saveEntry({ id, title: r.title || f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() || 'My score', kind: 'xml', data: r.xml, from: r.pic ? 'musescore' : undefined }); }
-    catch(err){ alertBox(`This MuseScore file could not be opened (${err.message || err}). In MuseScore choose File, Export, MusicXML, and open that file here.`); }
+  if (/\.(abc|mei|txt)$/i.test(f.name)){
+    const t = await f.text(), kind = /\.mei$/i.test(f.name) || /<mei[\s>]/.test(t) ? 'mei' : 'abc';
+    if (kind === 'abc' && !looksAbc(t)) return alertBox('This text file holds no ABC music (it needs an X: line and a K: line).');
+    try { const xml = await textToMusicXML(t, kind), tt = kind === 'abc' && /^\s*T:\s*(.+)$/m.exec(t);
+      saveEntry({ id: Date.now().toString(36), title: (tt && tt[1].trim()) || f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() || 'My score', kind: 'xml', data: xml }); }
+    catch(err){ console.warn(err); alertBox(`This ${kind.toUpperCase()} file could not be read (${err.message || err}).`); }
     return;
   }
-  const isMidi = /\.midi?$/i.test(f.name), isMxl = /\.mxl$/i.test(f.name);
+  if (MS_EXT.test(f.name)){
+    showMsg('Opening the file with MuseScore…');
+    let ok = false;
+    try { const r = await msczToMusicXML(f), id = Date.now().toString(36);
+      if (r.pic) await vdb.set('pic-' + id, r.pic).catch(() => {});
+      const midi = /\.(midi?|kar)$/i.test(f.name);   // a MIDI file's inner name is often a code: use the file name
+      saveEntry({ id, named: midi || undefined, title: (midi ? '' : r.title) || f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() || 'My score', kind: 'xml', data: r.xml, from: r.pic ? 'musescore' : undefined }); ok = true; }
+    catch(err){ if (/\.(midi?|kar)$/i.test(f.name)) { console.warn('MIDI by MuseScore failed, playing it directly', err); }
+      else { alertBox(`This file could not be opened (${err.message || err}). If it came from a music program, export MusicXML from that program and open that file here.`); return; } }
+    if (ok || !/\.(midi?|kar)$/i.test(f.name)) return;
+  }
+  const isMidi = /\.(midi?|kar)$/i.test(f.name), isMxl = /\.mxl$/i.test(f.name);
   let data;
   if (isMidi || isMxl){ const u = new Uint8Array(await f.arrayBuffer()); let b = ''; for (let i = 0; i < u.length; i += 8192) b += String.fromCharCode(...u.subarray(i, i + 8192)); data = btoa(b); }
   else data = await f.text();
@@ -2137,7 +2229,7 @@ $('file').addEventListener('change', async e => {
   const L = myList(); L.unshift(entry); store.set('my', L.slice(0, 20));
   if (!myList().some(x => x.id === entry.id)) tempScores[entry.id] = entry;     // too big to keep: this visit only
   location.hash = 'my-' + entry.id;
-});
+}
 /* ---------- My voice: a student or teacher records the singing for a song ---------- */
 const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>';
 const vdb = (() => {            // recordings stay on this device (IndexedDB; memory only if the browser refuses)
@@ -2369,7 +2461,7 @@ function fitXylo(notes){                    // octave that fits the class glocke
 }
 function finishSong(e, o){
   const notes = fitXylo(o.notes), bpb = o.num * 4 / o.den, tempo = Math.round(Math.min(Math.max(o.tempo || 100, 30), 240));
-  return Object.assign({ custom: true, id: e.id, kind: e.kind, title: (e.fromPhoto ? e.title : o.title) || e.title, n: 0, time: `${o.num}/${o.den}`, beatsPerBar: bpb,
+  return Object.assign({ custom: true, id: e.id, kind: e.kind, title: (e.fromPhoto || e.named ? e.title : o.title) || e.title, n: 0, time: `${o.num}/${o.den}`, beatsPerBar: bpb,
     tempo, slowTempo: Math.round(tempo * 0.7), level: 'your score', notes, hasLyrics: notes.some(n => n[3]), barX: o.barX || [], noteX: o.noteX || [], acc: o.acc || [] }, o.extra || {});
 }
 async function buildCustom(e){
@@ -2475,7 +2567,7 @@ async function buildCustom(e){
     svg.setAttribute('viewBox', `${X0} ${Y0} ${W} ${H}`);
     const ts = first.ActiveTimeSignature || { Numerator: 4, Denominator: 4 };
     const tempo = first.TempoInBPM || sheet.DefaultStartTempoInBpm || sheet.userStartTempoInBPM || 100;
-    const title = (sheet.TitleString || sheet.Title?.text || '').trim();
+    let title = (sheet.TitleString || sheet.Title?.text || '').trim(); if (/^untitled( score)?$/i.test(title)) title = '';
     return finishSong(e, { notes: pNotes, acc: pAcc, num: ts.Numerator, den: ts.Denominator, tempo, title, barX, noteX: pX, extra: { svg, svgX: X0, svgY: Y0, svgW: W, svgH: H, headOff: 5 * osmd.zoom, playBars, grand } });
   } finally { host.remove(); }
 }
