@@ -878,8 +878,39 @@ function mscxToMusicXML(text){
   });
   return `<?xml version="1.0" encoding="UTF-8"?><score-partwise version="3.1"><work><work-title>${xe(title)}</work-title></work><part-list>${parts.map((_, i) => `<score-part id="P${i + 1}"><part-name>${i ? 'Part ' + (i + 1) : 'Melody'}</part-name></score-part>`).join('')}</part-list>${parts.map((p, i) => `<part id="P${i + 1}">${p}</part>`).join('')}</score-partwise>`;
 }
+/* ---- MuseScore's own engine (webmscore = MuseScore 4 compiled for the browser, GPL, lib/webmscore): reads every .mscz/.mscx
+   exactly as MuseScore does and writes MuseScore's own MusicXML (both hands, voices, ties, slurs, dynamics, repeats, endings,
+   grace notes, articulations, only the accidentals MuseScore prints) and draws MuseScore's own pages ---- */
+let wmsP = null;
+function loadWebMscore(){
+  return wmsP ||= new Promise((ok, bad) => { const sc = document.createElement('script'); sc.src = 'lib/webmscore/webmscore.js';
+    sc.onload = () => window.WebMscore.ready.then(() => ok(window.WebMscore), bad); sc.onerror = () => { wmsP = null; bad(new Error('MuseScore engine did not load')); }; document.head.appendChild(sc); });
+}
+async function msczByMuseScore(u, fmt){
+  const W = await loadWebMscore(), sc = await W.load(fmt, u);
+  try {
+    const xml = await sc.saveXml(); let meta = {}; try { meta = await sc.metadata(); } catch(e){}
+    // MuseScore's pages as one tall picture, kept beside the score in "Check notes"
+    let pic = null;
+    try {
+      const n = Math.min(meta.pages || 1, 12), ims = [];
+      for (let i = 0; i < n; i++) ims.push(await createImageBitmap(new Blob([await sc.savePng(i, true, false)], { type: 'image/png' })));
+      const w = Math.min(1100, ims[0].width), sz = ims.map(im => [w, Math.round(im.height * w / im.width)]);
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = sz.reduce((a, x) => a + x[1], 0);
+      const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+      let y = 0; ims.forEach((im, i) => { g.drawImage(im, 0, y, w, sz[i][1]); y += sz[i][1]; if (i) { g.fillStyle = '#bbb'; g.fillRect(0, y - sz[i][1], w, 3); } im.close && im.close(); });
+      pic = await new Promise(r => cv.toBlob(r, 'image/png'));
+    } catch(e){ console.warn('MuseScore pages', e); }
+    return { xml, pic, title: (meta.title || '').trim() };
+  } finally { try { sc.destroy(); } catch(e){} }
+}
 async function msczToMusicXML(f){
   const u = new Uint8Array(await f.arrayBuffer());
+  try { return await msczByMuseScore(u, /\.mscx$/i.test(f.name) ? 'mscx' : 'mscz'); }
+  catch(e){ console.warn('MuseScore engine failed, using the simple reader', e); }
+  return { xml: await msczSimple(f, u), pic: null, title: '' };
+}
+async function msczSimple(f, u){
   if (/\.mscx$/i.test(f.name)) return mscxToMusicXML(new TextDecoder().decode(u));
   const files = await unzip(u), k = Object.keys(files).find(n => /\.mscx$/i.test(n) && !/^META-INF/.test(n));
   if (!k) throw new Error('no score inside the MuseScore file');
@@ -2091,7 +2122,10 @@ $('file').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return;
   if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) return photoChosen(f);
   if (/\.msc[zx]$/i.test(f.name)){
-    try { const xml = await msczToMusicXML(f); saveEntry({ id: Date.now().toString(36), title: f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() || 'My score', kind: 'xml', data: xml }); }
+    showMsg('Opening the MuseScore file…');
+    try { const r = await msczToMusicXML(f), id = Date.now().toString(36);
+      if (r.pic) await vdb.set('pic-' + id, r.pic).catch(() => {});
+      saveEntry({ id, title: r.title || f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() || 'My score', kind: 'xml', data: r.xml, from: r.pic ? 'musescore' : undefined }); }
     catch(err){ alertBox(`This MuseScore file could not be opened (${err.message || err}). In MuseScore choose File, Export, MusicXML, and open that file here.`); }
     return;
   }
@@ -2399,21 +2433,29 @@ async function buildCustom(e){
     let pNotes = notes, pX = noteX, pAcc = acc, playBars = null;
     try {
       const SM = sheet.SourceMeasures, n = SM.length;
+      // RepetitionInstructionEnum: 0 start repeat, 2 end repeat, 3 ending, 4 D.C., 5 D.S., 6 Fine, 7 To Coda, 8 D.S. al Fine, 9 D.C. al Fine, 10 D.S. al Coda, 11 D.C. al Coda, 12 Coda, 13 Segno
       const info = SM.map(sm => {
-        const fi = sm.FirstRepetitionInstructions || [], la = sm.LastRepetitionInstructions || [];
+        const fi = sm.FirstRepetitionInstructions || [], la = sm.LastRepetitionInstructions || [], all = fi.concat(la), has = (...t) => all.some(r => t.includes(r.type));
         const endings = [];
-        for (const r of fi.concat(la)) if (r.type === 3 && r.endingIndices) for (const x of r.endingIndices) if (!endings.includes(x)) endings.push(x);
-        return { start: fi.some(r => r.type === 0), back: la.some(r => r.type === 2), endings };
+        for (const r of all) if (r.type === 3 && r.endingIndices) for (const x of r.endingIndices) if (!endings.includes(x)) endings.push(x);
+        return { start: fi.some(r => r.type === 0), back: la.some(r => r.type === 2), endings, dc: has(4, 9, 11), ds: has(5, 8, 10), fine: has(6), toCoda: has(7), coda: has(12), segno: has(13) };
       });
-      const order = []; let i = 0, start = 0, pass = 1, guard = 0; const jumped = {};
-      while (i < n && guard++ < 4 * n + 8){
+      // after a D.C./D.S. jump MuseScore plays no repeats and takes the last ending of each set
+      const lastEnd = info.map(() => 0);
+      for (let a = 0; a < n; a++) if (info[a].endings.length){ let b = a; while (b + 1 < n && info[b + 1].endings.length && !info[b + 1].start) b++; const mx = Math.max(...info.slice(a, b + 1).flatMap(x => x.endings)); for (let k = a; k <= b; k++) lastEnd[k] = mx; a = b; }
+      const segnoAt = info.findIndex(x => x.segno), codaAt = info.findIndex((x, k) => x.coda && info.slice(0, k).some(y => y.toCoda));
+      const order = []; let i = 0, start = 0, pass = 1, guard = 0, after = false; const jumped = {};
+      while (i < n && guard++ < 6 * n + 8){
         const f = info[i];
         if (f.start) start = i;
-        if (f.endings.length && !f.endings.includes(pass)){ i++; continue; }
+        if (f.endings.length && !f.endings.includes(after ? lastEnd[i] : pass)){ i++; continue; }
         if (!f.endings.length && pass > 1 && !Object.keys(jumped).some(k => +k >= i)) pass = 1;
         order.push(i);
-        if (f.back && !jumped[i]){ jumped[i] = 1; pass++; i = start; continue; }
+        if (f.back && !after && !jumped[i]){ jumped[i] = 1; pass++; i = start; continue; }
         if (f.back){ start = i + 1; }
+        if (after && f.fine) break;
+        if (after && f.toCoda && codaAt > i){ i = codaAt; continue; }
+        if (!after && (f.dc || f.ds)){ after = true; i = f.ds && segnoAt >= 0 ? segnoAt : 0; start = i; pass = 1; continue; }
         i++;
       }
       const S = SM.map(sm => sm.AbsoluteTimestamp.RealValue * 4), L = SM.map(sm => sm.Duration.RealValue * 4);
@@ -2478,7 +2520,10 @@ async function openCheck(id){
   const im = $('ckPicImg'); if (im.src) URL.revokeObjectURL(im.src); im.removeAttribute('src');
   if (pic) im.src = URL.createObjectURL(pic);
   $('ck').classList.toggle('nopic', !pic); $('ckPic').style.setProperty('--z', 1);
-  $('ckNote').textContent = pic ? 'Compare with your photo, bar by bar. Tap a wrong note to fix it.' : 'Tap a wrong note to fix it.';
+  const ms = e.from === 'musescore';
+  $('ckPic').querySelector('.cklab').textContent = ms ? 'MuseScore pages' : 'Your photo';
+  $('ckScore').querySelector('.cklab').textContent = ms ? 'What the app plays' : 'What the app read';
+  $('ckNote').textContent = ms ? 'Pages drawn by MuseScore itself, beside what the app plays.' : pic ? 'Compare with your photo, bar by bar. Tap a wrong note to fix it.' : 'Tap a wrong note to fix it.';
   $('ck').hidden = false; ckEdit(null);
   await ckRender();
 }
@@ -2594,7 +2639,7 @@ $('ckSave').onclick = () => {
   sync($('ckPic'), $('ckScore')); sync($('ckScore'), $('ckPic')); }
 $('ckZin').onclick = () => { const z = Math.min(4, +getComputedStyle($('ckPic')).getPropertyValue('--z') * 1.4); $('ckPic').style.setProperty('--z', z); };
 $('ckZout').onclick = () => { const z = Math.max(1, +getComputedStyle($('ckPic')).getPropertyValue('--z') / 1.4); $('ckPic').style.setProperty('--z', z); };
-window.__ck = () => ck; window.__imp = { mscxToMusicXML, msczToMusicXML, unzip, mxlText };
+window.__ck = () => ck; window.__song = () => song; window.__imp = { mscxToMusicXML, msczToMusicXML, unzip, mxlText };
 $('ckBtn').onclick = () => { if (song && song.custom) openCheck(song.id); };
 
 renderMine();
