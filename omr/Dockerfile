@@ -12,6 +12,6 @@ ADD https://raw.githubusercontent.com/villaincellist/play-along/main/omr/server.
 RUN chmod 755 /app/server.py
 RUN (userdel -r ubuntu || true) && useradd -m -u 1000 user
 USER user
-ENV HOME=/home/user JAVA_TOOL_OPTIONS="-Djava.awt.headless=true -Xmx6g"
+ENV HOME=/home/user JAVA_TOOL_OPTIONS="-Djava.awt.headless=true -Xmx3g"
 EXPOSE 7860
 CMD ["python3", "/app/server.py"]
