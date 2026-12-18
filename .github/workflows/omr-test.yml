@@ -18,6 +18,12 @@ jobs:
           docker run -d -p 7860:7860 --name omr omr
           for i in $(seq 1 30); do curl -sf localhost:7860/ && break; sleep 2; done
           mkdir -p out
+          pip install -q pillow
+          python3 -c "
+          from PIL import Image; import glob
+          for f in glob.glob('omr/test/*_photo.jpg'):
+              im = Image.open(f); im.resize((int(im.width*1.6), int(im.height*1.6)), Image.LANCZOS).save(f.replace('_photo.jpg', '_photoup.png'))
+          "
           for f in omr/test/*.png omr/test/*.jpg; do
             n=$(basename $f); t=image/png; case $f in *.jpg) t=image/jpeg;; esac
             s=$(date +%s)
