@@ -809,6 +809,27 @@ async function loadBitmap(f){
   try { return await createImageBitmap(f); } catch(e){
     const u = URL.createObjectURL(f); try { const im = new Image(); im.src = u; await im.decode(); return im; } finally { setTimeout(() => URL.revokeObjectURL(u), 1000); } }
 }
+function deskew(bmp){
+  // phone photos are never quite level: find the turn that lines the staff lines up best with the rows, and turn it back
+  const w = Math.min(1000, bmp.width), sc = w / bmp.width, h = Math.max(1, Math.round(bmp.height * sc));
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(bmp, 0, 0, w, h);
+  const px = g.getImageData(0, 0, w, h).data; let sum = 0;
+  for (let i = 0; i < w * h; i++) sum += px[4*i] * 0.3 + px[4*i+1] * 0.59 + px[4*i+2] * 0.11;
+  const thr = Math.min(200, sum / (w * h) * 0.85), xs = [], ys = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const i = 4 * (y * w + x); if (px[i] * 0.3 + px[i+1] * 0.59 + px[i+2] * 0.11 < thr){ xs.push(x - w / 2); ys.push(y); } }
+  if (xs.length < 500) return bmp;
+  const score = deg => { const tn = Math.tan(deg * Math.PI / 180), hist = new Float32Array(h + w); let s2 = 0;
+    for (let i = 0; i < xs.length; i++){ const r = Math.round(ys[i] - xs[i] * tn) + (w >> 1); if (r >= 0 && r < hist.length) hist[r]++; }
+    for (let i = 0; i < hist.length; i++) s2 += hist[i] * hist[i]; return s2; };
+  let best = 0, bs = score(0);
+  for (let d = -4; d <= 4.001; d += 0.1){ const v = score(d); if (v > bs){ bs = v; best = d; } }
+  for (let d = best - 0.09; d <= best + 0.091; d += 0.02){ const v = score(d); if (v > bs){ bs = v; best = d; } }
+  if (Math.abs(best) < 0.04) return bmp;
+  bmp.__angle = best;
+  console.info('photo reading: straightened by', best.toFixed(2), 'degrees');
+  return bmp;
+}
 function unspread(bmp){
   // a photo of two pages side by side (an open book): put the right page under the left one, so the lines read in order
   const w = 400, h = Math.max(1, Math.round(bmp.height * w / bmp.width)), c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -841,11 +862,30 @@ function measureStaves1(bmp, loose){
   // Work on a copy at most 2000 px wide; find the 5-line staves, group them into systems, count the barlines.
   const sc = Math.min(2.5, 2000 / bmp.width), W = Math.round(bmp.width * sc), H = Math.round(bmp.height * sc);
   const c = document.createElement('canvas'); c.width = W; c.height = H;
-  const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.drawImage(bmp, 0, 0, W, H);
-  const px = g.getImageData(0, 0, W, H).data, dark = new Uint8Array(W * H);
-  let sum = 0; for (let i = 0; i < W * H; i++){ const l = (px[4*i] * 299 + px[4*i+1] * 587 + px[4*i+2] * 114) / 1000; sum += l; }
+  const ang = (bmp.__angle || 0) * Math.PI / 180;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+  g.save(); g.translate(W / 2, H / 2); g.rotate(-ang); g.drawImage(bmp, -W / 2, -H / 2, W, H); g.restore();      // picture for the reader's crops
+  // the ink map is made here in plain arithmetic (enlarging and straightening), so every browser - iPad Safari, Chrome,
+  // Edge - sees exactly the same pixels; a browser's own resampling differs and once changed what was read
+  if (!bmp.__L || bmp.__L.W !== W){
+    const w0 = bmp.width, h0 = bmp.height, c0 = document.createElement('canvas'); c0.width = w0; c0.height = h0;
+    const g0 = c0.getContext('2d', { willReadFrequently: true }); g0.fillStyle = '#fff'; g0.fillRect(0, 0, w0, h0); g0.drawImage(bmp, 0, 0);
+    const p0 = g0.getImageData(0, 0, w0, h0).data, L0 = new Float32Array(w0 * h0);
+    for (let i = 0; i < w0 * h0; i++) L0[i] = (p0[4*i] * 299 + p0[4*i+1] * 587 + p0[4*i+2] * 114) / 1000;
+    const L = new Float32Array(W * H), ca = Math.cos(ang), sa = Math.sin(ang);
+    for (let y = 0; y < H; y++){ const dy = (y + 0.5) / sc - h0 / 2;
+      for (let x = 0; x < W; x++){ const dx = (x + 0.5) / sc - w0 / 2;
+        const sx = ca * dx - sa * dy + w0 / 2 - 0.5, sy = sa * dx + ca * dy + h0 / 2 - 0.5;
+        const ix = Math.floor(sx), iy = Math.floor(sy), fx = sx - ix, fy = sy - iy;
+        if (ix < 0 || iy < 0 || ix >= w0 - 1 || iy >= h0 - 1){ L[y * W + x] = 255; continue; }
+        const i0 = iy * w0 + ix;
+        L[y * W + x] = (L0[i0] * (1 - fx) + L0[i0 + 1] * fx) * (1 - fy) + (L0[i0 + w0] * (1 - fx) + L0[i0 + w0 + 1] * fx) * fy; } }
+    bmp.__L = { W, L };
+  }
+  const Lm = bmp.__L.L, dark = new Uint8Array(W * H);
+  let sum = 0; for (let i = 0; i < W * H; i++) sum += Lm[i];
   const thr = loose ? Math.min(200, (sum / (W * H)) * 0.82) : Math.min(160, (sum / (W * H)) * 0.72);
-  for (let i = 0; i < W * H; i++){ const l = (px[4*i] * 299 + px[4*i+1] * 587 + px[4*i+2] * 114) / 1000; dark[i] = l < thr ? 1 : 0; }
+  for (let i = 0; i < W * H; i++) dark[i] = Lm[i] < thr ? 1 : 0;
   // rows that are mostly dark over a long run = staff lines
   const rowRun = new Float32Array(H);
   for (let y = 0; y < H; y++){ let best = 0, run = 0, gap = 0; for (let x = 0; x < W; x++){ if (dark[y*W+x]){ run++; gap = 0; } else if (++gap > 3){ if (run > best) best = run; run = 0; gap = 0; } } rowRun[y] = Math.max(best, run) / W; }
@@ -1025,7 +1065,7 @@ function checkLineOld(m, L, k, key, clef, full){
 }
 async function gemReadLines(f, signal, progress){
   const T0 = Date.now();
-  let bmp = await loadBitmap(f); try { bmp = unspread(bmp); } catch(e){}
+  let bmp = await loadBitmap(f); try { bmp = unspread(bmp); } catch(e){} try { bmp = deskew(bmp); } catch(e){}
   const m = measureStaves(bmp);
   if (!m || !m.systems.length || m.systems.length > 16) return null;     // no clear staff lines: read the whole page instead
   const key = gemKey(), n = m.systems.length, systems = m.systems, crops = [];
@@ -1066,6 +1106,9 @@ async function gemReadLines(f, signal, progress){
     });
     console.info('photo reading: after second look', r2 && r2.m, checks.map(c => c.ok.filter(Boolean).length + '/' + c.ok.length).join(' '), ((Date.now() - T0) / 1000).toFixed(1) + ' s');
   }
+  // a dynamic the reader put on the wrong one of two identical bars goes to the matching note that has the mark printed
+  { const all = []; for (const c of checks) for (const b of (c && c.bars) || []) if (b && !Array.isArray(b) && Array.isArray(b.notes)){ let pos = 0; for (const o of b.notes){ all.push({ o, pos }); pos += +o.d || 0; } }
+    for (const a of all) if (a.o._lostDyn){ const t2 = all.find(q => q !== a && q.o.p === a.o.p && Math.abs(q.pos - a.pos) < 0.01 && q.o._inkBelow && !q.o.dyn); if (t2) t2.o.dyn = a.o._lostDyn; } }
   { let seenEnd = false; for (const c of checks) for (const b of (c && c.bars) || []){ if (b && b.ending === -1) b.ending = seenEnd ? 2 : 1; if (b && b.repeatEnd) seenEnd = true; } }
   const bars = [], bassBars = [];
   for (const c of checks) for (const b of (c && c.bars) || []){ bars.push(b); bassBars.push({ notes: (b && Array.isArray(b.bass)) ? b.bass : [] }); }
@@ -1334,8 +1377,11 @@ function pageRepeats(m, k){
   // repeat dots beside thick barlines, and 1st/2nd ending brackets over the staff, for each bar of line k
   const st = m.systems[k].staves[0], { W, H, dark } = m, s = st.s;
   if (!st.barlines) return [];
-  const dot = (x0, x1, y) => { for (let x = Math.round(x0); x <= x1; x++){ let n = 0, c = 0; for (let dy = -s * 0.2; dy <= s * 0.2; dy++) for (let dx = -s * 0.2; dx <= s * 0.2; dx++){ c++; const xx = Math.round(x + dx), yy = Math.round(y + dy); if (xx >= 0 && xx < W && yy >= 0 && yy < H && dark[yy * W + xx]) n++; } if (n >= c * 0.6){ const xx = Math.round(x), up = Math.round(y - s * 0.32), dn = Math.round(y + s * 0.32); if (!dark[up * W + xx] && !dark[dn * W + xx]) return true; } } return false; };
-  const dots = (x0, x1) => dot(x0, x1, st.top + s * 1.5) && dot(x0, x1, st.top + s * 2.5);
+  const dot = (x0, x1, y) => { for (let x = Math.round(x0); x <= x1; x++){ let n = 0, c = 0; for (let dy = -s * 0.2; dy <= s * 0.2; dy++) for (let dx = -s * 0.2; dx <= s * 0.2; dx++){ c++; const xx = Math.round(x + dx), yy = Math.round(y + dy); if (xx >= 0 && xx < W && yy >= 0 && yy < H && dark[yy * W + xx]) n++; } if (n >= c * 0.42){ const xx = Math.round(x), up = Math.round(y - s * 0.32), dn = Math.round(y + s * 0.32); let clear = true; for (let ex = -Math.round(s * 0.12); ex <= s * 0.12; ex++) if (dark[up * W + xx + ex] || dark[dn * W + xx + ex]) clear = false; if (clear) return true; } } return false; };
+  // a dot is small: white a little to its left and right too (a note head is wider); allow for a slightly uneven photo
+  const dotAt = (x0, x1, y) => { const hits = []; for (const dy of [0, -0.12, 0.12, -0.24, 0.24]){ const yy = y + dy * s; for (let x = Math.round(x0); x <= x1; x++){ if (dot(x, x, yy)){ const L = Math.round(x - s * 0.45), R = Math.round(x + s * 0.45), Y = Math.round(yy); if (!dark[Y * W + L] || !dark[Y * W + R]) hits.push({ x, y: yy }); } } } return hits; };
+  // two dots, one above the other, a space apart (in the 2nd and 3rd spaces)
+  const dots = (x0, x1) => { const A = dotAt(x0, x1, st.top + s * 1.5), B = dotAt(x0, x1, st.top + s * 2.5); return A.some(p => B.some(q => Math.abs(p.x - q.x) < s * 0.3 && q.y - p.y > s * 0.8 && q.y - p.y < s * 1.2)); };
   // a bracket: a long straight line well above the staff
   const brY = []; for (let y = Math.round(st.top - s * 5); y < st.top - s * 1.2; y++){ if (y < 0) continue; let run = 0, best = 0, a = 0, ba = 0; for (let x = st.xl; x < st.xr; x++){ if (dark[y * W + x]){ if (!run) a = x; run++; if (run > best){ best = run; ba = a; } } else run = 0; } if (best >= s * 4){ let thick = 0, c = 0; for (let x = ba; x < ba + best; x += 2){ c++; if (dark[(y + Math.ceil(s * 0.3)) * W + x] || dark[(y - Math.ceil(s * 0.3)) * W + x]) thick++; } let hook = 0; for (let yy = y; yy < y + s * 1.2; yy++) if ([0, 1, 2].some(dx => dark[yy * W + ba + dx])) hook++; if (thick < c * 0.3 && hook >= s * 0.9 && st.barlines.some(q => Math.abs(q.x - ba) < s * 1.5 || Math.abs((q.xr || q.x) - ba) < s * 1.5)) brY.push({ y, a: ba, b: ba + best }); } }
   if (window.__dbgRep) window.__dbgRep.push({ k, brY: brY.filter((q, i) => !i || q.y - brY[i - 1].y > 2) });
@@ -1380,16 +1426,30 @@ function finalizeLine(m, k, L, key, clef, full, n){
         acc[o.p] = accd; o.p = L2 + accd + oct;
         if (a){
           for (const f of ['dyn', 'art', 'fermata', 'orn', 'slur', 'hairpin', 'l']) if (a[f] != null) o[f] = a[f];     // ties come from the page only
+          if (o.tie) delete o.slur;          // a reader often calls a tie a slur: the page's tie is the one printed
           const ad = parseFloat(a.d); if (Math.abs(ad - o.d * 2 / 3) < 0.02) o.d = ad;          // triplet
         }
         ni++;
       });
+      // a dynamic only where the page has a mark under (or over) that note: readers put an "f" in the wrong one of two equal bars
+      { const st0 = sy.staves[0], s0 = st0.s, { W: MW, H: MH, dark: MD } = m;
+        const ink = (x0, x1, y0, y1) => { let n = 0; for (let y = Math.max(0, Math.round(y0)); y < Math.min(MH, y1); y++){ let run = 0, row = 0; for (let x = Math.max(0, Math.round(x0)); x < Math.min(MW, x1); x++){ if (MD[y * MW + x]){ run++; row++; } else run = 0; if (run > s0 * 2.2){ row = 0; break; } } n += row; } return n; };     // long lines (ledger lines, brackets) do not count
+        out.forEach((o, i) => { const h = items[i] && items[i].h; if (!o.dyn || !h) return;
+          const below = ink(h.x - s0 * 1.6, h.x + s0 * 1.6, Math.max(st0.bot, h.y) + s0 * 0.9, Math.max(st0.bot, h.y) + s0 * 4), above = ink(h.x - s0 * 1.6, h.x + s0 * 1.6, Math.min(st0.top, h.y) - s0 * 4, Math.min(st0.top, h.y) - s0 * 0.9);
+          if (below < s0 * s0 * 0.35 && above < s0 * s0 * 0.35){ Object.defineProperty(o, '_lostDyn', { value: o.dyn, enumerable: false }); delete o.dyn; } });
+        out.forEach((o, i) => { const h = items[i] && items[i].h; if (h && o.p !== 'r'){ const v = ink(h.x - s0 * 1.6, h.x + s0 * 1.6, Math.max(st0.bot, h.y) + s0 * 0.9, Math.max(st0.bot, h.y) + s0 * 4); Object.defineProperty(o, '_inkBelow', { value: v >= s0 * s0 * 0.35, enumerable: false }); } }); }
+      // a slur only where the page shows an arc from its first to its last note (readers see slurs that are not there)
+      { const st0 = sy.staves[0], open = [];
+        out.forEach((o, i) => { if (o.slur === 'start') open.push(i); else if (o.slur === 'stop'){ const a = open.pop(); if (a == null || !(items[a].h && items[i].h && tiedOnPage(m, st0, items[a].h, items[i].h))){ delete o.slur; if (a != null) delete out[a].slur; } } });
+        open.forEach(a => delete out[a].slur); }
       const b = { notes: out };
       if (!b.bass && pbBass && pbBass[j]){
         // the left hand of a piano score: played softly underneath
         const it = pbBass[j].filter(o => !(j === 0 && o.p === 'r' && o.x < (pbBass[j].find(q => q.p !== 'r') || { x: 1e9 }).x - sy.s * 3.5)), ls = it.reduce((a, o) => a + o.d, 0);
         if (Math.abs(ls - sum) < 0.02 && it.some(o => o.p !== 'r')) b.bass = it.map(o => ({ p: o.p === 'r' ? 'r' : o.p[0] + KEY_OF(key, o.p[0]) + o.p.slice(1), d: o.d }));
       }
+      // a stemless ring in the lower voice that makes it longer than the bar is not a whole note (a fingering 0, a smudge)
+      if (lower){ let ls0 = lower.reduce((a, o) => a + o.d, 0); while (ls0 > sum + 0.02 && lower.some(o => o.d === 4)){ const i = lower.findIndex(o => o.d === 4); ls0 -= 4; lower.splice(i, 1); } }
       if (lower && !b.bass){ const lb = lower.map(o => ({ p: o.p[0] + KEY_OF(key, o.p[0]) + o.p.slice(1), d: o.d })), ls = lb.reduce((a, o) => a + o.d, 0); if (ls < sum - 0.02) lb.push({ p: 'r', d: sum - ls }); b.bass = lb; }
       if (!b.bass && ai && !Array.isArray(ai) && ai.bass != null) b.bass = ai.bass;     // the reader's left hand only where the page could not give it
       bars.push(b); ok.push(true);
@@ -1451,7 +1511,7 @@ function checkPitches(m, k, L, key, clef){
   });
   return { ok };
 }
-window.__paRead = { unspread, pageBars, pageRepeats, pageKey, findHeads1, loadBitmap, measureStaves, cropLine, findHeads, headPitch, checkPitches, headBeats, findRests };   // for testing the line finder
+window.__paRead = { deskew, unspread, pageBars, pageRepeats, pageKey, findHeads1, loadBitmap, measureStaves, cropLine, findHeads, headPitch, checkPitches, headBeats, findRests };   // for testing the line finder
 async function gemRead(f, signal){
   try { const lr = await gemReadLines(f, signal); if (lr){ store.set('gmodel', lr.lineModels.join(',')); return fromBars(lr); } }
   catch(e){ if (signal.aborted) throw e; console.warn('line reading failed, reading the whole page', e); }
@@ -1711,7 +1771,7 @@ function jsonToMusicXML(r){
     tieIn = !!(e.tie && e.ps);
   }
   if (pos > 0){ // fill the last bar with a rest
-    const rest = cap - pos; for (const [d, typ, dot, trip] of parts(rest)) body += noteXML({ ps: null }, d, typ, dot, trip, false, false, '', false, false);
+    const rest = cap - pos; for (const [d, typ, dot, trip] of parts(rest)) body += noteXML({ ps: null }, d, typ, dot, trip, false, false, '', false, false).replace('<note>', '<note print-object="no">');   // not printed on the page, so not shown
     closeBar(true);
   }
   return out;
