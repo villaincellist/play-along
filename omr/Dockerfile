@@ -11,7 +11,7 @@ RUN url=$(curl -fsSL https://api.github.com/repos/Audiveris/audiveris/releases/t
 ENV TESSDATA_PREFIX=/usr/share/tesseract-ocr/5/tessdata
 ADD https://raw.githubusercontent.com/villaincellist/play-along/main/omr/server.py /app/server.py
 RUN chmod 755 /app/server.py
-RUN useradd -m -u 1000 user
+RUN (userdel -r ubuntu || true) && useradd -m -u 1000 user
 USER user
 ENV HOME=/home/user JAVA_TOOL_OPTIONS="-Djava.awt.headless=true -Xmx6g"
 EXPOSE 7860
