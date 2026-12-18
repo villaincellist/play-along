@@ -1689,8 +1689,12 @@ function finalizeLine(m, k, L, key, clef, full, n){
       out.forEach(o => {
         if (o.p === 'r') return;
         const a = sameCount ? aiNotes[ni] : null, L2 = o.p[0], oct = o.p.slice(1), mm = a && /^([A-G])([#b]*)(-?\d)$/.exec(String(a.p));
-        const pa = o.pacc === 'n' ? '' : o.pacc; delete o.pacc;
-        const accd = pa != null ? pa : mm && mm[1] === L2 ? mm[2] : acc[o.p] != null ? acc[o.p] : KEY_OF(key, L2);
+        o.pacc0 = o.pacc; const pa = o.pacc === 'n' ? '' : o.pacc; delete o.pacc;
+        // an accidental only where one is printed: the page decides if there is a sign; the reader may only say which sign it is.
+        // with no sign on the page the key signature and earlier signs in the bar hold (a reader that writes "A4" in A-flat territory must not make a natural)
+        const aiA = mm && mm[1] === L2 && mm[2] ? mm[2] : null;
+        const accd = pa != null ? (aiA && aiA !== o.pacc0 ? aiA : pa) : acc[o.p] != null ? acc[o.p] : KEY_OF(key, L2);
+        delete o.pacc0;
         acc[o.p] = accd; o.p = L2 + accd + oct;
         if (a){
           for (const f of ['dyn', 'art', 'fermata', 'orn', 'slur', 'hairpin', 'l']) if (a[f] != null) o[f] = a[f];     // ties come from the page only
