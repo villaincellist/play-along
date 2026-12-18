@@ -68,6 +68,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--G);outline-offset:2
 #metro{width:62px;height:78px;flex:none}
 .stage{position:relative}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.score.grand{height:clamp(150px,34vh,330px)}
 .score{position:relative;height:clamp(90px,21vh,210px);background:var(--card);border-top:2px solid var(--line);overflow:hidden;color:var(--ink)}
 #strip{position:absolute;left:0;top:0;transform-origin:0 0;transition:transform .45s cubic-bezier(.3,.7,.3,1)}
 #strip svg{display:block;overflow:visible}
@@ -499,7 +500,7 @@ function sizeCanvas(){
       sharp: k => { const cx = L + (GAP_AFTER[k] + 1) * BW, h = instH * (0.32 - k * 0.006); return [cx - BW * 0.4, caseTop + instH * 0.05, BW * 0.8, h]; } };
     geo.rect = n => NAT.includes(n) ? geo.nat(NAT.indexOf(n)) : geo.sharp(SHARP.indexOf(n));
   } else {
-    const ns = song.notes.map(P), lo = 12 * Math.floor(Math.min(...ns) / 12), hi = Math.max(lo + 24, 12 * Math.ceil((Math.max(...ns) + 1) / 12));
+    const ns = song.notes.map(P).concat(handNotes().map(a => a[2])), lo = 12 * Math.floor(Math.min(...ns) / 12), hi = Math.max(lo + 24, 12 * Math.ceil((Math.max(...ns) + 1) / 12));
     const whites = []; for (let n = lo; n <= hi; n++) if (!nm(n).includes('#')) whites.push(n);
     const KW = (CW - 2 * L) / whites.length, instH = Math.min(CH * (CH < 260 ? 0.5 : 0.4), KW * 4.2), top = CH - instH;
     geo = { L, BW: KW, instH, caseTop: top, lyrH, hit: top - 2, fallTop: 0, piano, lo, hi, whites,
@@ -543,6 +544,7 @@ function drawPiano(lit){
     lab(n, x, y + h - Math.min(w * 0.55, 18), w, false);
   }
 }
+function handNotes(){ return opt.inst === 'piano' && song && song.grand ? song.acc.filter(a => a[3]) : []; }   // the other hand of a piano score, shown on the keys
 function draw(beat){
   if (!geo || !song) return;
   const css = getComputedStyle($('probe'));
@@ -552,8 +554,9 @@ function draw(beat){
   (geo.piano ? geo.whites : NAT).forEach((n, i) => { if (i % 2) { const [x, , w] = geo.rect(n); g.fillRect(x, geo.fallTop, w, geo.hit - geo.fallTop); } });
   const lit = new Set();
   g.save(); g.beginPath(); g.rect(0, geo.fallTop, CW, geo.hit - geo.fallTop); g.clip();
-  for (const nt of song.notes){
-    const [a, d] = nt, n = P(nt);
+  const hand = handNotes();
+  for (const nt of song.notes.concat(hand)){
+    const [a, d] = nt, n = nt.length === 4 ? nt[2] : P(nt);
     if (a <= beat && beat < a + d) lit.add(n);
     const yb = geo.hit - (a - beat) * ppb, yt = geo.hit - (a + d - beat) * ppb + 5;
     if (yb < geo.fallTop || yt > geo.hit) continue;
@@ -650,6 +653,8 @@ async function route(){
   $('sTitle').textContent = s.custom ? s.title : `${s.n}. ${s.title}`;
   document.title = $('sTitle').textContent;
   syncSpeed(); updVBar(); showMsg('Press Play. The beat counts you in first.');
+  $('score').classList.toggle('grand', !!s.grand);
+  if (s.grand && opt.inst !== 'piano'){ opt.inst = 'piano'; syncInst(); }   // a piano score opens on the piano, both hands
   requestAnimationFrame(() => { sizeCanvas(); loadScore(s); draw(-99); });
 }
 function syncSpeed(){
@@ -1264,6 +1269,7 @@ async function gemReadLines(f, signal, progress){
   const hasBass = bassBars.some(b => b.notes.some(nn => nn && nn.p && nn.p !== 'r'));
   const out = { title: v.title || '', clef, key: ks, time, tempo: v.tempo || 96, bars };
   if (hasBass) out.bassBars = bassBars.map((b, i) => b.notes.length ? b.notes : [{ p: 'r', d: barSum(bars[i]) || full }]);
+  if (hasBass && m.systems.some(sy => sy.staves.length > 1)) out.grand = true;     // a piano score: the left hand is its own staff on the page
   out.lineModels = [res.m];
   window.__lastRead = JSON.parse(JSON.stringify(out));
   out.unchecked = checks.reduce((a, c) => a + c.ok.filter(x => !x).length, 0);
@@ -1608,6 +1614,9 @@ function pageKey(m){
   const cl = []; let cur = null;
   for (const c of cols){ if (c.n > 0){ if (!cur) cur = { a: c.x, b: c.x, lo: c.lo, hi: c.hi, strokes: 0, inStroke: false, xs: [] }; cur.b = c.x; cur.lo = Math.min(cur.lo, c.lo); cur.hi = Math.max(cur.hi, c.hi); const st2 = c.vr >= s * 1.4; if (st2 && !cur.inStroke){ cur.strokes++; cur.xs.push(c.x); } cur.inStroke = st2; } else if (cur){ cl.push(cur); cur = null; } }
   if (cur) cl.push(cur);
+  // a flat whose bowl meets its stem on a staff line falls apart into a stem and a bowl: join a stroke-less piece to the stroke just before it
+  for (let i = cl.length - 1; i > 0; i--){ const c = cl[i], q = cl[i - 1];
+    if (!c.strokes && q.strokes === 1 && q.b - q.a + 1 < s * 0.45 && c.a - q.b <= Math.max(2, s * 0.25) && c.b - q.a + 1 <= s * 1.3){ q.b = c.b; q.lo = Math.min(q.lo, c.lo); q.hi = Math.max(q.hi, c.hi); cl.splice(i, 1); } }
   if (window.__dbgKey) window.__dbgKey = { x0, x1, s, top: st.top, bot: st.bot, cl: cl.map(c => ({ a: c.a, w: c.b - c.a + 1, h: c.hi - c.lo + 1, lo: c.lo, hi: c.hi, st: c.strokes, xs: c.xs })) };
   let sharps = 0, flats = 0;
   const ci = cl.findIndex(c => c.b - c.a + 1 >= s * 1.5);       // the clef (the start line and brace come before it)
@@ -1700,8 +1709,14 @@ function finalizeLine(m, k, L, key, clef, full, n){
       const b = { notes: out };
       if (!b.bass && pbBass && pbBass[j]){
         // the left hand of a piano score: played softly underneath
-        const it = pbBass[j].filter(o => !(j === 0 && o.p === 'r' && o.x < (pbBass[j].find(q => q.p !== 'r') || { x: 1e9 }).x - sy.s * 3.5)), ls = it.reduce((a, o) => a + o.d, 0);
-        if (Math.abs(ls - sum) < 0.02 && it.some(o => o.p !== 'r')) b.bass = it.map(o => ({ p: o.p === 'r' ? 'r' : o.p[0] + KEY_OF(key, o.p[0]) + o.p.slice(1), d: o.d }));
+        const it = pbBass[j].filter(o => !(j === 0 && o.p === 'r' && o.x < (pbBass[j].find(q => q.p !== 'r') || { x: 1e9 }).x - sy.s * 3.5));
+        let ls = it.reduce((a, o) => a + o.d, 0);
+        while (j === 0 && ls > sum + 0.02 && it.length && it[0].p === 'r'){ ls -= it[0].d; it.shift(); }   // a time signature (common-time C) read as a rest
+        // accidentals printed in the left hand hold to the end of the bar, like in the right hand
+        const bacc = {};
+        if (Math.abs(ls - sum) < 0.02 && it.some(o => o.p !== 'r')) b.bass = it.map(o => { if (o.p === 'r') return { p: 'r', d: o.d };
+          const L2 = o.p[0], pa = o.acc === 'n' ? '' : o.acc, ad = pa != null ? pa : bacc[o.p] != null ? bacc[o.p] : KEY_OF(key, L2); bacc[o.p] = ad;
+          return { p: L2 + ad + o.p.slice(1), d: o.d }; });
       }
       // a stemless ring in the lower voice that makes it longer than the bar is not a whole note (a fingering 0, a smudge)
       if (lower){ let ls0 = lower.reduce((a, o) => a + o.d, 0); while (ls0 > sum + 0.02 && lower.some(o => o.d === 4)){ const i = lower.findIndex(o => o.d === 4); ls0 -= 4; lower.splice(i, 1); } }
@@ -2061,7 +2076,7 @@ function jsonToMusicXML(r){
   };
   const hasBass = Array.isArray(r.bass) && r.bass.some(n => n && n.p && n.p !== 'r');
   const p1 = partXML(r.notes, bassMel, true), p2 = hasBass ? partXML(r.bass, true, false) : '';
-  return `<?xml version="1.0" encoding="UTF-8"?><score-partwise version="3.1"><work><work-title>${xe(r.title || '')}</work-title></work><part-list><score-part id="P1"><part-name>Melody</part-name></score-part>${p2 ? '<score-part id="P2"><part-name>Accompaniment</part-name></score-part>' : ''}</part-list><part id="P1">${p1}</part>${p2 ? `<part id="P2">${p2}</part>` : ''}</score-partwise>`;
+  return `<?xml version="1.0" encoding="UTF-8"?><score-partwise version="3.1"><work><work-title>${xe(r.title || '')}</work-title></work><part-list><score-part id="P1"><part-name>Melody</part-name></score-part>${p2 ? `<score-part id="P2"><part-name>${r.grand ? 'Left hand' : 'Accompaniment'}</part-name></score-part>` : ''}</part-list><part id="P1">${p1}</part>${p2 ? `<part id="P2">${p2}</part>` : ''}</score-partwise>`;
 }
 
 $('file').addEventListener('change', async e => {
@@ -2327,7 +2342,12 @@ async function buildCustom(e){
       autoBeam: e.kind !== 'mxl' && !/<beam\b/.test(e.data) });   // scores read from a photo carry no beams: join eighths and sixteenths by the beat, as printed
     await osmd.load(e.kind === 'mxl' ? atob(e.data) : e.data);
     const sheet = osmd.Sheet;
-    sheet.Instruments.forEach((ins, i) => { ins.Visible = i === 0; if (i === 0) ins.Staves.forEach((st, k) => { if (k) st.Visible = false; }); });
+    // a piano score (two staves, or a melody part plus one bass-clef part) shows both hands; otherwise only the melody staff
+    const I0 = sheet.Instruments[0], n0 = I0.Staves.length, I1 = sheet.Instruments[1];
+    const clefOf = ins => { try { return sheet.SourceMeasures[0].FirstInstructionsStaffEntries[sheet.Staves.indexOf(ins.Staves[0])]?.Instructions.find(x => x.ClefType !== undefined)?.ClefType; } catch(err){ return undefined; } };
+    const bassPart = sheet.Instruments.length === 2 && I1.Staves.length === 1 && clefOf(I1) === 1 && !/^accompaniment$/i.test((I1.Name || '').trim());   // ClefType 1 = F clef; a photo's second voice on one staff is not a left hand
+    const grand = n0 >= 2 || bassPart, nVis = grand ? (n0 >= 2 ? n0 : 2) : 1;
+    sheet.Instruments.forEach((ins, i) => { ins.Visible = i === 0 || (i === 1 && bassPart); if (i === 0 && !grand) ins.Staves.forEach((st, k) => { if (k) st.Visible = false; }); });
     // notes of the first staff of the first instrument, in time order
     const notes = [], first = sheet.SourceMeasures[0];
     let word = 0;
@@ -2340,7 +2360,8 @@ async function buildCustom(e){
             if (!nt.Pitch || nt.isRest?.()) continue;
             const tie = nt.NoteTie; if (tie && tie.StartNote !== nt) continue;
             let len = nt.Length.RealValue; if (tie && tie.Notes) len = tie.Notes.reduce((a, x) => a + x.Length.RealValue, 0);
-            acc.push([beat, len * 4, nt.halfTone + 12]); } });
+            if (k < nVis) nt.NoteheadColor = colorOf(nt.halfTone + 12);
+            acc.push([beat, len * 4, nt.halfTone + 12, k < nVis ? 1 : 0]); } });
         const se = vc.StaffEntries[0]; if (!se) continue;
         for (const ve of se.VoiceEntries){
           let lyr = '';
@@ -2405,7 +2426,7 @@ async function buildCustom(e){
     const ts = first.ActiveTimeSignature || { Numerator: 4, Denominator: 4 };
     const tempo = first.TempoInBPM || sheet.DefaultStartTempoInBpm || sheet.userStartTempoInBPM || 100;
     const title = (sheet.TitleString || sheet.Title?.text || '').trim();
-    return finishSong(e, { notes: pNotes, acc: pAcc, num: ts.Numerator, den: ts.Denominator, tempo, title, barX, noteX: pX, extra: { svg, svgX: X0, svgY: Y0, svgW: W, svgH: H, headOff: 5 * osmd.zoom, playBars } });
+    return finishSong(e, { notes: pNotes, acc: pAcc, num: ts.Numerator, den: ts.Denominator, tempo, title, barX, noteX: pX, extra: { svg, svgX: X0, svgY: Y0, svgW: W, svgH: H, headOff: 5 * osmd.zoom, playBars, grand } });
   } finally { host.remove(); }
 }
 function parseMidi(u){
