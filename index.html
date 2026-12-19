@@ -96,6 +96,11 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--G);outline-offset:2
 #ckPic,#ckScore{min-height:0;min-width:0;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}#ckScore{overflow:auto;background:#fff;color:#000;position:relative}
 .cklab{position:sticky;top:6px;float:right;margin:6px 8px 0 0;z-index:2;background:var(--ink);color:var(--bg);font:700 13px Nunito,sans-serif;padding:4px 10px;border-radius:99px;opacity:.85;pointer-events:none}
 @media (orientation:portrait){#ckPic{border-right:0;border-bottom:3px solid var(--line)}}#ckScoreIn{min-height:100%;cursor:pointer}#ckScoreIn .cksel path,#ckScoreIn .cksel ellipse{fill:#e12328!important;stroke:#e12328!important}
+#ck .pw{position:relative}#ck canvas.ink{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:3}
+#ck.pen canvas.ink{pointer-events:auto;touch-action:none;cursor:crosshair}#ck.pen #ckPic,#ck.pen #ckScore{outline:3px dashed #e0322b;outline-offset:-3px}
+#ck .btn.pen svg{width:20px;height:20px;margin-right:6px}#ck .btn.pen[aria-pressed=true]{background:#e0322b;color:#fff;border-color:#e0322b}
+#ck #ckRe:not(:disabled){background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#ckHint{padding:6px 12px;background:#fff4f3;color:#8a1c17;font-size:15px;border-bottom:2px solid var(--line)}#ckHint[hidden]{display:none}
 #ckEd{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;border-top:2px solid var(--line);background:var(--card)}#ckEd[hidden]{display:none}#ckEd b{min-width:48px;font-size:18px}#ckEd .btn{min-height:44px}#ckEd .btn[aria-pressed=true]{background:var(--acc);color:#fff}
 #om{position:fixed;inset:0;z-index:50;background:rgb(10 12 30/.45);display:grid;place-items:center;padding:16px}
 #om[hidden]{display:none}
@@ -110,6 +115,13 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--G);outline-offset:2
 #om .wait{display:flex;gap:12px;align-items:center;font-weight:700}
 #om .spin{width:26px;height:26px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--acc);animation:sp 1s linear infinite;flex:none}
 @keyframes sp{to{transform:rotate(360deg)}}
+/* reading progress: a clock-like ring that fills, with a red light at its tip */
+#om .ring{--p:0;position:relative;width:58px;height:58px;flex:none;display:grid;place-items:center;font-size:14px;font-weight:800;color:var(--ink)}
+#om .ring::before{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(#e0322b calc(var(--p) * 1%), var(--line) 0);-webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 8px), #000 calc(100% - 7px));mask:radial-gradient(farthest-side, transparent calc(100% - 8px), #000 calc(100% - 7px));transition:background .3s}
+#om .ring i{position:absolute;inset:0;transform:rotate(calc(var(--p) * 3.6deg));transition:transform .3s linear}
+#om .ring i::after{content:'';position:absolute;left:50%;top:-1px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#ff3b30;box-shadow:0 0 8px 3px rgba(255,59,48,.75);animation:glow 1s ease-in-out infinite alternate}
+@keyframes glow{to{box-shadow:0 0 3px 1px rgba(255,59,48,.4)}}
+#om .sh:has(#omImg) .ring{width:84px;height:84px;font-size:19px}
 #om img{max-width:100%;max-height:28vh;border-radius:10px;margin-top:12px;display:block}
 #om .sh:has(#omImg){width:min(660px,100%);padding:27px;border-radius:24px}#om .sh:has(#omImg) h2{font-size:33px;margin-bottom:10px}#om .sh:has(#omImg) .wait{font-size:24px;gap:18px}
 #om .sh:has(#omImg) .spin{width:39px;height:39px;border-width:6px}#om .sh:has(#omImg) img{max-height:48vh;margin:18px auto 0}#om .sh:has(#omImg) .btn{font-size:22px;min-height:60px;padding:0 26px}
@@ -158,8 +170,9 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--G);outline-offset:2
 </main>
 
 <div id="ck" hidden role="dialog" aria-label="Check the notes">
-  <header><h2>Check the notes</h2><span id="ckNote"></span><span class="sp"></span><button class="btn" id="ckClose">Close</button><button class="btn pri" id="ckSave" disabled>Keep my fixes</button></header>
-  <div class="ckb"><div id="ckPic"><div class="zm"><button class="btn" id="ckZout" aria-label="Smaller photo">−</button><button class="btn" id="ckZin" aria-label="Bigger photo">+</button></div><span class="cklab">Your photo</span><img id="ckPicImg" alt="Your photo of the score"></div><div id="ckScore"><span class="cklab">What the app read</span><div id="ckScoreIn"></div></div></div>
+  <header><h2>Check the notes</h2><span id="ckNote"></span><span class="sp"></span><button class="btn pen" id="ckPen" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/></svg>Mark what is wrong</button><button class="btn" id="ckUndo" hidden>Undo mark</button><button class="btn pri" id="ckRe" disabled>Read again</button><button class="btn" id="ckClose">Close</button><button class="btn pri" id="ckSave" disabled>Keep my fixes</button></header>
+  <div id="ckHint" hidden>Draw around the wrong notes, on your photo or on the app's score. Then tap <b>Read again</b>.</div>
+  <div class="ckb"><div id="ckPic"><div class="zm"><button class="btn" id="ckZout" aria-label="Smaller photo">−</button><button class="btn" id="ckZin" aria-label="Bigger photo">+</button></div><span class="cklab">Your photo</span><div class="pw"><img id="ckPicImg" alt="Your photo of the score"><canvas id="ckInkP" class="ink"></canvas></div></div><div id="ckScore"><span class="cklab">What the app read</span><div class="pw"><div id="ckScoreIn"></div><canvas id="ckInkS" class="ink"></canvas></div></div></div>
   <div id="ckEd" hidden><b id="ckWhat"></b>
     <button class="btn np" data-k="up" aria-label="One step higher">▲ Higher</button><button class="btn np" data-k="down" aria-label="One step lower">▼ Lower</button>
     <button class="btn np" data-acc="1">♯</button><button class="btn np" data-acc="-1">♭</button><button class="btn np" data-acc="0">♮</button>
@@ -771,6 +784,22 @@ const IC = {
 };
 let photoCtl = null;
 function omClose(){ if (photoCtl){ photoCtl.abort(); photoCtl = null; } $('om').hidden = true; }
+// how far a picture reading has come (0-100), shown on the ring; while waiting for an answer it creeps on with the time
+const readP = { p: 0, from: 0, to: 0, t0: 0, ms: 0, label: '', shown: 0 };
+function readProg(p, label, waitTo, waitMs){
+  readP.p = Math.max(readP.p, p); if (label) readP.label = label;
+  if (waitTo){ readP.from = Math.max(readP.p, readP.shown); readP.to = Math.max(waitTo, readP.from); readP.t0 = Date.now(); readP.ms = waitMs || 20000; } else readP.ms = 0;
+  showProg();
+}
+function showProg(){
+  let p = readP.p;
+  if (readP.ms){ const f = 1 - Math.exp(-(Date.now() - readP.t0) / (readP.ms / 2.5)); p = Math.max(p, readP.from + (readP.to - readP.from) * f); }
+  p = readP.shown = Math.min(100, Math.max(readP.shown, p));          // the hand never goes back
+  const r = document.querySelector('#om .ring'); if (!r) return;
+  r.style.setProperty('--p', Math.round(p)); const b = r.querySelector('b'); if (b) b.textContent = Math.round(p) + '%';
+}
+// a long reading on this device gives the page a moment between steps, so a tap on Stop is seen at once
+async function yieldOr(signal){ await new Promise(r => setTimeout(r, 0)); if (signal && signal.aborted){ const x = new Error('stop'); x.name = 'AbortError'; throw x; } }
 function omMenu(){
   $('omS').innerHTML = `<h2 id="omT">Open a score</h2><p>The xylophone or piano will play exactly the notes in it.</p>
     <button class="ch" data-o="pic">${IC.pic}<span>Open a picture or PDF of a score<small>A photo, scan or PDF of printed music</small></span></button>
@@ -1145,28 +1174,31 @@ function measureStaves1(bmp, loose){
     const runs = []; for (let i = 0; i < full.length; i++){ if (full[i]){ const r = runs[runs.length - 1]; if (r && i - r.b <= 2) r.b = i; else runs.push({ a: i, b: i }); } }
     // a barline does not stick out above or below the staff (stems and note heads do)
     const clean = runs.filter(r => { const x = xl + Math.round((r.a + r.b) / 2); if (r.b >= full.length - 3 && r.b - r.a >= 2) return true;   // the line that ends the staff (a repeat bracket's hooks may stick out)
-      let out = 0; for (const yy of [y0 - Math.round(st.s * 0.8), y1 + Math.round(st.s * 0.8)]) if (yy >= 0 && yy < H && (dark[yy*W+x] || dark[yy*W+x-1] || dark[yy*W+x+1])) out++; if (out){
+      // (a stem runs on unbroken; a bar number box above a barline is cut off from it)
+      let out = 0; for (const yy of [y0 - Math.round(st.s * 0.8), y1 + Math.round(st.s * 0.8)]) if (yy >= 0 && yy < H && (dark[yy*W+x] || dark[yy*W+x-1] || dark[yy*W+x+1]) && contDark(x, Math.min(yy, yy < y0 ? y0 : y1), Math.max(yy, yy < y0 ? y0 : y1))) out++; if (out){
         // a barline of a piano (grand) staff runs on to the staff below or above it
         const linkDn = st.next && st.next.top - st.bot < st.s * 14 && contDark(x, st.bot, st.next.top);
         const linkUp = st.prev && st.bot - st.prev.bot < st.s * 20 && st.top - st.prev.bot < st.s * 14 && contDark(x, st.prev.bot, st.top);
-        if (!linkDn && !linkUp) return false;
+        if (!linkDn && !linkUp)return false;
         if (linkDn) st.linkNext = true;
       }
       // a barline stands alone: just left and right of it the staff is mostly empty (a time signature or clef is not)
       const side = xx => { let n = 0, c = 0; for (let y = y0 + 2; y <= y1 - 2; y++){ c++; if (dark[y*W+xx]) n++; } return n / c; };
       // a stem that spans exactly the staff has its note head at one end; a barline has none
       const headAt = (yc) => { for (const sd of [-1, 1]){ let n = 0, c = 0; for (let yy = Math.round(yc - st.s * 0.35); yy <= yc + st.s * 0.35; yy++) for (let k2 = Math.round(st.s * 0.25); k2 <= st.s * 1.0; k2++){ const xx = x + sd * k2; if (yy < 0 || yy >= H || xx < 0 || xx >= W) continue; c++; if (dark[yy * W + xx]) n++; } if (c && n > c * 0.55){ let t = 0, tc = 0; for (let yy = Math.round(yc - st.s * 0.35); yy <= yc + st.s * 0.35; yy++) for (let k2 = 2; k2 <= Math.max(3, st.s * 0.3); k2++){ const xx = x + sd * k2; if (yy < 0 || yy >= H || xx < 0 || xx >= W) continue; tc++; if (dark[yy * W + xx]) t++; } if (t > tc * 0.3) return true; } } return false; };   // the head must touch the line (a stem's head does; a note just before a barline does not)
-      if (headAt(y0) || headAt(y1)) return false;
+      if (headAt(y0) || headAt(y1))return false;
       const L = xl + r.a - 3, R = xl + r.b + 3;
       return !(L >= 0 && side(L) > 0.45 && R < W && side(R) > 0.45) && !(R < W && side(R) > 0.6 && r.b - r.a < st.s * 0.3 && L >= 0 && side(L) > 0.3); });
     // join a thin+thick pair (double bar / repeat) into one barline
-    const bl = []; for (const r of clean){ const last = bl[bl.length - 1]; if (last && r.a - last.b < st.s * 1.1){ last.b = r.b; last.thick = true; } else bl.push({ a: r.a, b: r.b, thick: (r.b - r.a) > st.s * 0.3 }); }
+    const bl = []; for (const r of clean){ const last = bl[bl.length - 1]; if (last && r.a - last.b < st.s * 1.1){ last.b = r.b; last.thick = last.pair = true; } else bl.push({ a: r.a, b: r.b, w: r.b - r.a, thick: (r.b - r.a) > st.s * 0.3 }); }
     // clef, key and time signature fill the first few spaces of a staff: nothing there is a barline (except a system's start line)
     while (bl.length > 1 && bl[1].a < st.s * 9 && bl[0].a < (xr - xl) * 0.03) bl.splice(1, 1);
     while (bl.length && bl[0].a >= (xr - xl) * 0.03 && bl[0].a < st.s * 9) bl.shift();
     const startLine = bl.length && bl[0].a < (xr - xl) * 0.03;
-    st.barlines = (startLine ? bl.slice(1) : bl).map(r => ({ x: xl + r.a, xr: xl + r.b, thick: !!r.thick }));
+    st.barlines = (startLine ? bl.slice(1) : bl).map(r => ({ x: xl + r.a, xr: xl + r.b, thick: !!r.thick, pair: !!r.pair, w: r.w }));
     if (startLine && bl[0].thick) st.startRepeat = true;
+    // the line at the start of a piano system joins its two staves
+    if (st.next && st.next.top - st.bot < st.s * 14) for (let x = Math.max(1, xl - 3); x <= Math.min(W - 2, xl + st.s * 0.8); x++) if (contDark(x, st.bot, st.next.top)){ st.linkNext = true; break; }
   }
   // staves closer than 6 spaces form one system (piano grand staff)
   const systems = [];
@@ -1177,6 +1209,10 @@ function measureStaves1(bmp, loose){
     for (const o of sy.staves) o.barlines = o.barlines.filter(keep);
   }
   for (const sy of systems){ const a = sy.staves[0], b = sy.staves[sy.staves.length - 1]; sy.top = a.top; sy.bot = b.bot; sy.s = a.s; sy.bars = a.barlines.length; sy.thick = a.barlines.map(x => x.thick); sy.xl = Math.min(...sy.staves.map(x => x.xl)); sy.xr = Math.max(...sy.staves.map(x => x.xr)); }
+  // a single heavy barline is heavy next to the page's other barlines (a soft picture makes every line a little wide)
+  const ws = systems.flatMap(sy => sy.staves.flatMap(st => st.barlines.filter(b => !b.pair).map(b => b.w / st.s))).sort((a, b) => a - b);
+  const med = ws.length ? ws[ws.length >> 1] : 0;
+  for (const sy of systems) for (const st of sy.staves) for (const b of st.barlines) if (!b.pair && b.thick && b.w / st.s < med * 1.3) b.wideAll = true;
   return { W, H, sc, canvas: c, dark, systems };
 }
 async function cropLine(m, k){
@@ -1281,6 +1317,7 @@ async function gemFirst(key, models, parts, ms, signal){
   const end = Date.now() + ms * 1.5;                 // never wait much longer than one reading's time in all
   for (const mm of models.filter(x => !gemSpent().m[x])){
     if (signal.aborted || Date.now() > end - 5000) break;
+    if (readP.p < 80) readProg(readP.p, 'Reading the notes…', 82, Math.min(ms, end - Date.now()));
     const t0 = Date.now(), res = await gemAsk(key, mm, parts, Math.min(ms, end - Date.now()), signal);
     console.info('photo reading', mm, res.val ? 'answered' : 'failed ' + res.err, ((Date.now() - t0) / 1000).toFixed(1) + ' s');
     if (res.val && !res.val.error) return res;
@@ -1312,20 +1349,39 @@ function dropEmptyFirstBars(m){
     console.info('photo reading: line', k + 1, 'starts with a repeat sign after the time signature');
   });
 }
-async function gemReadLines(f, signal, progress){
+async function gemReadLines(f, signal, progress, marks){
   const T0 = Date.now();
-  let bmp = await loadBitmap(f); try { bmp = unspread(bmp); } catch(e){} try { bmp = deskew(bmp); } catch(e){}
-  const m = measureStaves(bmp);
+  readProg(4, 'Opening your picture…');
+  let bmp = await loadBitmap(f); await yieldOr(signal); try { bmp = unspread(bmp); } catch(e){} await yieldOr(signal); try { bmp = deskew(bmp); } catch(e){}
+  readProg(9, 'Finding the lines of music…'); await yieldOr(signal);
+  const m = measureStaves(bmp); await yieldOr(signal);
   try { if (m) dropEmptyFirstBars(m); } catch(e){ console.warn('first bars', e); }
   if (!m || !m.systems.length || m.systems.length > 16) return null;     // no clear staff lines: read the whole page instead
   const key = gemKey(), n = m.systems.length, systems = m.systems, crops = [];
-  for (let k = 0; k < n; k++) crops.push(await cropLine(m, k));
+  // bars the teacher marked as wrong on the check screen: by the pen strokes on the photo, or by the bars marked in the score
+  let markTxt = '';
+  if (marks){
+    const set = new Set(), mW = m.W, mH = m.H;
+    for (const bx of marks.boxes || []){
+      const x0 = bx.x0 * mW, x1 = bx.x1 * mW, y0 = bx.y0 * mH, y1 = bx.y1 * mH;
+      systems.forEach((sy, k) => { const s0 = sy.staves[0], s1 = sy.staves[sy.staves.length - 1], top = s0.top - s0.s * 3, bot = s1.bot + s1.s * 3;
+        if (y1 < top || y0 > bot) return;
+        s0.barlines.forEach((bl, j) => { const a = j ? s0.barlines[j - 1].x : s0.xl, b = bl.x; if (x1 >= a && x0 <= b) set.add(k + ':' + j); }); });
+    }
+    let g = 0; systems.forEach((sy, k) => sy.staves[0].barlines.forEach((bl, j) => { if ((marks.bars || []).includes(g)) set.add(k + ':' + j); g++; }));
+    if (set.size){ m.__marked = set; markTxt = '\nIMPORTANT: a teacher compared an earlier reading with this page and marked these bars as WRONG: ' + [...set].map(t => { const [k, j] = t.split(':').map(Number); return 'line ' + (k + 1) + ' bar ' + (j + 1); }).join(', ') + '. Read those bars again very slowly, note by note: every pitch from its line or space, every length from its beams, flags and dots, and every rest. Do not copy the earlier reading.'; }
+  }
+  readProg(16, 'Getting ' + n + ' line' + (n > 1 ? 's' : '') + ' ready to send…');
+  for (let k = 0; k < n; k++){ crops.push(await cropLine(m, k)); readProg(16 + 10 * (k + 1) / n); await yieldOr(signal); }
   console.info('photo reading: page measured, ' + n + ' lines, ' + Math.round(crops.reduce((a, c) => a + c.data.length * 0.75, 0) / 1024) + ' KB to send', ((Date.now() - T0) / 1000).toFixed(1) + ' s');
   const hints = systems.map((_, k) => { try { return headsByBar(m, k, 'treble'); } catch(e){ return null; } });
   const ask = async (models, ks, ms, extra) => gemFirst(key, models, [...ks.map(k => ({ inline_data: crops[k] })), { text: allLinesPrompt(n, systems, ks, hints) + (extra || '') }], ms, signal);
   progress && progress('fast');
-  let res = await ask(GEM_FAST, systems.map((_, k) => k), 25000);
-  if (!res) { progress && progress('strong'); res = await ask(GEM_STRONG, systems.map((_, k) => k), 15000); }
+  const kb = Math.max(1, Math.round(crops.reduce((a, c) => a + c.data.length * 0.75, 0) / 1024));
+  readProg(28, 'Sending ' + kb + ' KB…', 34, 1500);
+  let res = await ask(markTxt ? GEM_STRONG : GEM_FAST, systems.map((_, k) => k), 25000, markTxt);
+  await yieldOr(signal);
+  if (!res) { progress && progress('strong'); readProg(60, 'Asking a second reader…', 85, 15000); res = await ask(markTxt ? GEM_FAST : GEM_STRONG, systems.map((_, k) => k), 15000, markTxt); await yieldOr(signal); }
   if (!res || !Array.isArray(res.val.lines)){
     // no reader answered: the page alone gives notes, lengths and rests; the time signature comes from how the bars add up
     const pb = systems.map((_, k) => { try { return pageBars(m, k, 'treble') || []; } catch(e){ return []; } });
@@ -1341,12 +1397,13 @@ async function gemReadLines(f, signal, progress){
   const v = res.val, time = Array.isArray(v.time) ? v.time : [4, 4], full = barLenOf(time), clef = pcl || (v.clef === 'bass' ? 'bass' : 'treble'), ks = pk || (m.__keySure ? 0 : +v.key || 0);   // no signs printed between clef and time signature: no key signature, whatever the reader says
   console.info('photo reading: key on the page', pk, 'reader', v.key);
   const lines = systems.map((_, k) => v.lines[k] || { bars: [] });
-  let checks = lines.map((L, k) => checkLine(m, L, k, ks, clef, full));
+  readProg(86, 'Checking every bar against your picture…'); await yieldOr(signal);
+  let checks = []; for (let k = 0; k < lines.length; k++){ checks.push(checkLine(m, lines[k], k, ks, clef, full)); readProg(86 + 10 * (k + 1) / lines.length); await yieldOr(signal); }
   const bad = checks.map((c, k) => c.good ? -1 : k).filter(k => k >= 0);
   console.info('photo reading: fast reader', res.m, 'bars checked on the page', checks.map(c => c.ok.filter(Boolean).length + '/' + c.ok.length).join(' '), ((Date.now() - T0) / 1000).toFixed(1) + ' s');
   if (bad.length){
     // second look, only at the lines that did not check out, by a stronger reader
-    progress && progress('strong');
+    progress && progress('strong'); readProg(readP.shown, 'Taking a second look at ' + bad.length + ' line' + (bad.length > 1 ? 's' : '') + '…', 99, 15000);
     const fb = '\nA first reading of these lines did not match the page in: ' + bad.map(k => 'line ' + (k + 1) + ' bars ' + checks[k].ok.map((o, j) => o ? 0 : j + 1).filter(Boolean).join(', ')).join('; ') + '. Look at those bars again very carefully, note by note.';
     let r2 = Date.now() - T0 < 25000 ? await ask(GEM_FAST, bad, 15000, fb) : null;
     const better = r => r && Array.isArray(r.val.lines) && bad.every((k, i) => r.val.lines[i] && checkLine(m, JSON.parse(JSON.stringify(r.val.lines[i])), k, ks, clef, full).good);
@@ -1372,6 +1429,7 @@ async function gemReadLines(f, signal, progress){
   out.lineModels = [res.m];
   window.__lastRead = JSON.parse(JSON.stringify(out));
   out.unchecked = checks.reduce((a, c) => a + c.ok.filter(x => !x).length, 0);
+  out.marked = m.__marked ? m.__marked.size : 0; out.reread = bars.filter(b => b && b.reread).length; out.readerAnswered = res.m !== 'page only';
   return out;
 }
 // ---- Note heads: check the reader's pitches against the page itself ----
@@ -1524,13 +1582,20 @@ function findHeads1(m, st, second){
 function headBeats(m, st, hd){
   // the printed length of a note from its head, stem, flags or beams and dot (quarter-note beats); null when unclear
   const { W, H, dark } = m, s = st.s, D = (x, y) => x >= 0 && y >= 0 && x < W && y < H && dark[Math.round(y) * W + Math.round(x)];
+  // (a thin stem in a small or soft picture breaks up into dashes: short gaps are bridged)
+  const maxGap = Math.max(2, Math.round(s * 0.5));
   const stem = dir => {                               // dir -1: stem up on the right, +1: stem down on the left
     let best = null;
     for (let dx = -2; dx <= Math.max(2, Math.round(s * 0.3)); dx++){
       const sx = hd.x + (dir < 0 ? 1 : -1) * (s * 0.55 + dx); let len = 0, gap = 0;
       for (let k = 1; k < s * 8.5; k++){ if (D(sx, hd.y + dir * k)) { len = k; gap = 0; } else if (++gap > 2) break; }
-      if (!best || len > best.len) best = { sx, len };
+      // the same stem with short breaks bridged, and where it was broken
+      let blen = 0, ends = [], ink = 0; gap = 0;
+      for (let k = 1; k < s * 8.5; k++){ if (D(sx, hd.y + dir * k)) { if (gap > 2 && blen) ends.push(blen); blen = k; gap = 0; ink++; } else if (++gap > maxGap) break; }
+      if (!best || len > best.len) best = Object.assign({ sx, len }, best && best.bx != null ? { bx: best.bx, blen: best.blen, ends: best.ends, ink: best.ink } : {});
+      if (best.bx == null || blen > best.blen) Object.assign(best, { bx: sx, blen, ends, ink });
     }
+    if (best.bx == null) Object.assign(best, { bx: best.sx, blen: best.len, ends: [], ink: best.len });
     return best;
   };
   // count thick bands (beams or flags) along the stem, next to its tip, on either side
@@ -1554,12 +1619,22 @@ function headBeats(m, st, hd){
     if (bu !== bd && Math.min(bu, bd) === 0){ dir = bu ? -1 : 1; st0 = bu ? up : dn; }
   }
   hd.down = dir > 0;
+  // (a filled head whose thin stem is broken into dashes: the bridged stem counts when it is mostly ink)
+  // (only when that stem ends in a beam or flag: a smudge with a dashed line above it is no note)
+  if (!window.__noBr && !hd.hollow && st0.len < need && st0.blen >= need && st0.ink >= st0.blen * 0.8){ const b = Object.assign({}, st0, { sx: st0.bx, len: st0.blen }); if (bandsOf(b, dir)) st0 = b; }
   const stemmed = st0.len >= need;
   let beats;
   if (hd.hollow) beats = stemmed ? 2 : 4;
   else {
     if (!stemmed) return null;
-    let nb = bandsOf(st0, dir); if (window.__dbgBands) window.__dbgBands.push([hd.x | 0, st0.sx, st0.len, dir, nb]);
+    let nb = bandsOf(st0, dir);
+    // a bridged stem may have run on past its beam (into a bar number box): try the places where it was broken
+    let tipLen = st0.len;
+    // a thin stem broken into dashes (small or soft picture): look for the beam at the end of the bridged stem, or where it broke
+    if (!nb && st0.blen > st0.len + s * 0.5)
+      for (const L of [st0.blen, ...st0.ends.slice().reverse()]){ if (L <= st0.len) break; const b2 = bandsOf({ sx: st0.bx, len: L }, dir); if (b2){ nb = b2; tipLen = L; break; } }
+    hd.stemX = st0.sx; hd.tipY = hd.y + dir * tipLen;
+    if (window.__dbgBands) window.__dbgBands.push([hd.x | 0, st0.sx, st0.len, dir, nb]);
     // hand-written fonts: a down stem's flag sweeps from its tip up to the right, away from the stem
     if (!nb && dir > 0){
       const tip = hd.y + st0.len, lr = y => [0, 1, 2, 3, 4].some(i => Math.abs(y - (st.top + i * s)) <= 1.5);
@@ -1686,12 +1761,16 @@ function pageBars(m, k, clef, si){
   const s = st.s, heads0 = findHeads(m, st);
   heads0.forEach(h => { h.d = headBeats(m, st, h); });
   // the loop of a flag on a stem looks like a hollow head: drop hollow heads along the stem of a flagged note at the same place
-  const heads = heads0.filter(h => !(h.hollow && heads0.some(f => !f.hollow && f.d != null && f.d < 1 && Math.abs(f.x - h.x) < s * 0.6 && (f.down ? h.y > f.y + s * 0.6 && h.y - f.y < s * 3.6 : h.y < f.y - s * 0.6 && f.y - h.y < s * 3.6))));
+  const heads = heads0.filter(h => !(h.hollow && heads0.some(f => !f.hollow && f.d != null && f.d < 1 && Math.abs(f.x - h.x) < s * 0.6 && (f.down ? h.y > f.y + s * 0.6 && h.y - f.y < s * 3.6 : h.y < f.y - s * 0.6 && f.y - h.y < s * 3.6))))
+    // the white gap between two beams, at the tip of a beamed note's stem, is not a hollow head either
+    .filter(h => !(h.hollow && heads0.some(f => f !== h && !f.hollow && f.d != null && f.d < 1 && f.tipY != null && Math.abs(h.y - f.tipY) < s * 1.0 && Math.abs(h.x - f.stemX) < s * 3.0)));
   return st.barlines.map((bl, j) => {
     const prev = j ? st.barlines[j - 1] : null;
     const xa = j === 0 ? st.xl + s * 3.2 : (prev.thick ? (prev.xr || prev.x) + s * 1.1 : prev.x + s * 0.6), xb = bl.x - s * (bl.thick ? 1.0 : 0.2);
     // heads stacked at one x with their stem the same way are a chord (keep the top one); stems the other way are a second voice
-    const grp = []; for (const hd of heads.filter(h => h.x > xa && h.x < xb && h.d != null)){ const g = [...grp].reverse().find(q => Math.abs(hd.x - q.x) < s * 0.7 && !!q.down === !!hd.down); if (g){ if (hd.y < g.y) grp[grp.indexOf(g)] = hd; } else grp.push(hd); }
+    // (a note can stand close after a single barline; only a repeat sign's dots need the wider margin)
+    const xaH = j > 0 && prev.thick && !prev.pair ? (prev.xr || prev.x) + s * 0.3 : xa;
+    const grp = []; for (const hd of heads.filter(h => h.x > xaH && h.x < xb && h.d != null)){ const g = [...grp].reverse().find(q => Math.abs(hd.x - q.x) < s * 0.7 && !!q.down === !!hd.down); if (g){ if (hd.y < g.y) grp[grp.indexOf(g)] = hd; } else grp.push(hd); }
     grp.sort((p, q) => p.x - q.x);
     // a closed loop in a time-signature figure is not a whole note
     if (j === 0){ const fs = grp.find(h => h.d !== 4); while (grp.length && grp[0].d === 4 && fs && grp[0].x < fs.x) grp.shift(); }
@@ -1705,7 +1784,18 @@ function pageBars(m, k, clef, si){
     if (j === 0 && m.__pk == null){ try { m.__pk = pageKey(m); } catch(e){ m.__pk = 0; } }
     // past the clef, key signature and (first line) time signature, a rest is a rest
     const sigEnd = st.xl + s * (3.6 + Math.abs(m.__pk || 0) * 1.1 + (k === 0 ? 3.3 : 0.6));
-    let rs = j === 0 ? rests.filter(r => r.x > firstX - s * 2.6 || r === near && r.x > sigEnd - s * 1.0 || tsX >= 0 && r.x > tsX + s * 0.8 && r.d >= 1 || r.x > sigEnd && (tsX < 0 || r.x > tsX + s * 0.8)) : rests;
+    // the signs of this staff's own key signature (and time signature) are not rests
+    if (j === 0 && st.__ks == null){ try { st.__ks = keyScan(m, st); } catch(e){ st.__ks = { signs: [], end: null }; } }
+    let sigX = -1;
+    if (j === 0 && st.__ks.after){
+      // walk the marks after the clef until the key's signs are all counted (signs may touch each other or a bar number box)
+      const need = Math.abs(m.__pk || 0), hasHead = c => st.__ks.heads.some(hd => hd.x >= c.a - s * 0.3 && hd.x <= c.b + s * 0.3);
+      let got = 0, i = 0; const A = st.__ks.after;
+      for (; i < A.length && got < need; i++){ const c = A[i]; if (hasHead(c)) break; const n = m.__pk > 0 ? Math.max(1, Math.round(c.strokes / 2)) : c.strokes; got += n; if (n) sigX = c.b + s * 0.3; }
+      // on the first line the time signature follows (a C or figures, maybe in pieces)
+      if (k === 0){ const t0 = sigX < 0 ? (A[0] ? A[0].a : -1) : sigX - s * 0.3; let last = t0, first = null; for (; i < A.length; i++){ const c = A[i]; if (hasHead(c) || c.a > last + s * 2.0 || c.b > (first == null ? c.a : first) + s * 2.6) break; if (first == null) first = c.a; last = c.b; sigX = c.b + s * 0.3; } }
+    }
+    let rs = j === 0 ? rests.filter(r => r.x > sigX).filter(r => r.x > firstX - s * 2.6 || r === near && r.x > sigEnd - s * 1.0 || tsX >= 0 && r.x > tsX + s * 0.8 && r.d >= 1 || r.x > sigEnd && (tsX < 0 || r.x > tsX + s * 0.8)) : rests;
     // between two close beamed notes (both shorter than a beat, stems the same way) the ink is their beam, not a rest
     rs = rs.filter(r => { const L = grp.filter(h => h.x < r.x).pop(), R = grp.find(h => h.x > r.x); return !(L && R && L.d < 1 && R.d < 1 && !!L.down === !!R.down && R.x - L.x < s * 5); });
     // brackets around a note (an optional note): a thin upright curve on each side of its head, not two rests
@@ -1760,7 +1850,7 @@ function pageAcc(m, st, h, heads, xa){
     // two strokes joined by crossbars: a sharp (strokes side by side) or a natural (left one higher, right one lower)
     let bars = 0, run = 0; for (let y = Math.min(L.a, R.a); y <= Math.max(L.b, R.b); y++){ let n = 0, c = 0; for (let x = L.x1 + 1; x < R.x0; x++){ c++; if (D(x, y)) n++; } if (c && n >= c * 0.7) run++; else { if (run) bars++; run = 0; } } if (run) bars++;
     if (bars >= 2){
-      if (L.a < R.a - s * 0.45 && R.b > L.b + s * 0.45) return 'n';
+      if (L.a < R.a - s * 0.3 && R.b > L.b + s * 0.3 && (L.a < R.a - s * 0.45 || R.b > L.b + s * 0.45)) return 'n';   // (a sharp's right stroke sits as high or higher)
       if (Math.abs(L.a - R.a) < s * 0.9 && Math.abs(L.b - R.b) < s * 0.6 && L.a < h.y - s * 0.5 && L.b > h.y + s * 0.5) return '#';
     }
     // no crossbars: the right "stroke" may be the round side of a flat's belly (hand-written style); the tall left one is the flat's stem
@@ -1803,7 +1893,12 @@ function pageClef(m, k){
 }
 function pageKey(m){
   // sharps or flats of the key signature on the first staff: count the signs between the clef and the time signature or first note
-  const st = m.systems[0].staves[0], { W, dark } = m, s = st.s;
+  const r = keyScan(m, m.systems[0].staves[0]); if (r.sure) m.__keySure = true;
+  return r.key;
+}
+function keyScan(m, st){
+  // the signs after the clef of one staff: the key, where the signs are, and the mark that ended them (time signature or first note)
+  const { W, dark } = m, s = st.s, out = { key: 0, signs: [], end: null, sure: false };
   const heads = findHeads(m, st).filter(h => headBeats(m, st, h) != null);
   const x0 = Math.round(st.xl + 2), x1 = Math.round(st.barlines && st.barlines[0] ? st.barlines[0].x : st.xr);
   const y0 = Math.round(st.top - s * 1.5), y1 = Math.round(st.bot + s * 0.5);
@@ -1819,21 +1914,23 @@ function pageKey(m){
   if (window.__dbgKey) window.__dbgKey = { x0, x1, s, top: st.top, bot: st.bot, cl: cl.map(c => ({ a: c.a, w: c.b - c.a + 1, h: c.hi - c.lo + 1, lo: c.lo, hi: c.hi, st: c.strokes, xs: c.xs })) };
   let sharps = 0, flats = 0;
   const ci = cl.findIndex(c => c.b - c.a + 1 >= s * 1.5);       // the clef (the start line and brace come before it)
+  out.after = cl.slice(ci + 1); out.heads = heads;
   for (const c of cl.slice(ci + 1)){
     const w = c.b - c.a + 1, h = c.hi - c.lo + 1;
     // signs printed so close that they touch: upright strokes far apart are separate flats, strokes in pairs are sharps
     if (c.strokes >= 2 && w > s * 1.3 && w <= s * 1.15 * c.strokes + s * 0.4 && h <= s * 4.8 && !heads.some(hd => !hd.hollow && hd.x >= c.a - s * 0.3 && hd.x <= c.b + s * 0.3)){
       const gaps = c.xs.slice(1).map((x, i) => x - c.xs[i]);
-      if (gaps.every(g => g >= s * 0.75)){ flats += c.strokes; continue; }
-      if (c.strokes % 2 === 0 && gaps.every((g, i) => i % 2 ? g >= s * 0.6 : g < s * 0.75)){ sharps += c.strokes / 2; continue; }
+      if (gaps.every(g => g >= s * 0.75)){ flats += c.strokes; out.signs.push(c); continue; }
+      if (c.strokes % 2 === 0 && gaps.every((g, i) => i % 2 ? g >= s * 0.6 : g < s * 0.75)){ sharps += c.strokes / 2; out.signs.push(c); continue; }
     }
-    if (h >= s * 3.3){ if (ci >= 0) m.__keySure = true; break; }   // the time signature: the key signature has ended
+    if (h >= s * 3.3){ if (ci >= 0) out.sure = true; out.end = { a: c.a, b: c.b, kind: 'time' }; break; }   // the time signature: the key signature has ended
     // a sharp or flat: narrow, about two to three spaces tall, one or two upright strokes (a note with its stem is taller)
-    if (w >= s * 0.35 && w <= s * 1.3 && h >= s * (c.strokes >= 2 ? 1.3 : 1.95) && h <= s * 3.2 && c.strokes >= 1 && !(sharps + flats === 0 && heads.some(hd => hd.x >= c.a - s * 0.3 && hd.x <= c.b + s * 0.3) && h > s * 3)){ if (c.strokes >= 2) sharps++; else flats++; continue; }
-    if (heads.some(hd => hd.x >= c.a - s * 0.3 && hd.x <= c.b + s * 0.3)){ if (ci >= 0) m.__keySure = true; break; }   // the first note: the key signature has ended
-    if (sharps + flats && w >= s * 0.35) break;                 // anything else after the signs (a common-time C) ends it too
+    if (w >= s * 0.35 && w <= s * 1.3 && h >= s * (c.strokes >= 2 ? 1.3 : 1.95) && h <= s * 3.2 && c.strokes >= 1 && !(sharps + flats === 0 && heads.some(hd => hd.x >= c.a - s * 0.3 && hd.x <= c.b + s * 0.3) && h > s * 3)){ if (c.strokes >= 2) sharps++; else flats++; out.signs.push(c); continue; }
+    if (heads.some(hd => hd.x >= c.a - s * 0.3 && hd.x <= c.b + s * 0.3)){ if (ci >= 0) out.sure = true; out.end = { a: c.a, b: c.b, kind: 'note' }; break; }   // the first note: the key signature has ended
+    if (sharps + flats && w >= s * 0.35){ out.end = { a: c.a, b: c.b, kind: 'time' }; break; }                 // anything else after the signs (a common-time C) ends it too
   }
-  return sharps && !flats ? Math.min(7, sharps) : flats && !sharps ? -Math.min(7, flats) : 0;
+  out.key = sharps && !flats ? Math.min(7, sharps) : flats && !sharps ? -Math.min(7, flats) : 0;
+  return out;
 }
 function pageRepeats(m, k){
   // repeat dots beside thick barlines, and 1st/2nd ending brackets over the staff, for each bar of line k
@@ -1877,6 +1974,19 @@ function finalizeLine(m, k, L, key, clef, full, n){
       if (fits(su, j)){ items = up; sum = su; lower = dn; }
     }
     const notes = items.filter(o => o.p !== 'r');
+    // a bar the teacher marked as wrong: take the reader's fresh look when it adds up, but a sharp, flat or natural
+    // only where the page shows a sign on that letter in this bar (never one that is not printed)
+    if (m.__marked && m.__marked.has(k + ':' + j) && ai && barNotes(ai).length && fits(barSum(ai), j)){
+      const signs = new Set(items.filter(o => o.p !== 'r' && o.acc != null).map(o => o.p[0]));
+      const b = (({ repeatStart, repeatEnd, ending, ...rest }) => rest)(JSON.parse(JSON.stringify(ai)));
+      // where the reader and the page see the same number of notes, a reader's pitch far from the printed head is a guess: the head wins
+      const dia = q => { const mm = /^([A-G])[#b]*(-?\d)$/.exec(String(q)); return mm ? 'CDEFGAB'.indexOf(mm[1]) + 7 * +mm[2] : null; };
+      const pn = items.filter(o => o.p !== 'r'), an = barNotes(b).filter(o => o && o.p && o.p !== 'r');
+      if (pn.length === an.length) an.forEach((o, i) => { const a = dia(o.p), q = dia(pn[i].p); if (a != null && q != null && Math.abs(a - q) > 1){ const mm = /^([A-G])([#b]*)(-?\d)$/.exec(String(o.p)); o.p = pn[i].p[0] + (mm[1] === pn[i].p[0] ? mm[2] : '') + pn[i].p.slice(1); } });
+      barNotes(b).forEach(o => { const mm = o && /^([A-G])([#b]*)(-?\d)$/.exec(String(o.p)); if (!mm) return; const ka = KEY_OF(key, mm[1]); if (mm[2] !== ka && !signs.has(mm[1])) o.p = mm[1] + ka + mm[3]; });
+      if (!b.bass && pbBass && pbBass[j]){ const it = pbBass[j].slice(), ls = it.reduce((a, o) => a + o.d, 0); if (Math.abs(ls - barSum(b)) < 0.02 && it.some(o => o.p !== 'r')){ const ba = {}; b.bass = it.map(o => { if (o.p === 'r') return { p: 'r', d: o.d }; const pa = o.acc === 'n' ? '' : o.acc, ad = pa != null ? pa : ba[o.p] != null ? ba[o.p] : KEY_OF(key, o.p[0]); ba[o.p] = ad; return { p: o.p[0] + ad + o.p.slice(1), d: o.d }; }); } }
+      b.reread = true; bars.push(b); ok.push(true); continue;
+    }
     if (fits(sum, j) && notes.length){
       const acc = {}, sameCount = aiNotes.length === notes.length;
       const out = items.map(o => Object.assign(o.tie ? { p: o.p, d: o.d, tie: true } : { p: o.p, d: o.d }, o.acc ? { pacc: o.acc } : {}));
@@ -1929,6 +2039,9 @@ function finalizeLine(m, k, L, key, clef, full, n){
     } else {
       // the page did not add up: keep the reader's bar, with pitches from the heads where they match one to one
       const b = ai ? (({ repeatStart, repeatEnd, ending, ...rest }) => rest)(JSON.parse(JSON.stringify(ai))) : { notes: items.length ? (() => { const ca = {}; return items.map(o => { if (o.p === 'r') return { p: 'r', d: o.d }; const pa = o.acc === 'n' ? '' : o.acc, ad = pa != null ? pa : ca[o.p] != null ? ca[o.p] : KEY_OF(key, o.p[0]); ca[o.p] = ad; return Object.assign({ p: o.p[0] + ad + o.p.slice(1), d: o.d }, o.tie ? { tie: true } : {}); }); })() : [{ p: 'r', d: full }] };   // accidentals as printed
+      // the left hand still counts when it adds up to a full bar by itself
+      if (!b.bass && pbBass && pbBass[j]){ const it = pbBass[j].slice(); let ls = it.reduce((a, o) => a + o.d, 0); while (j === 0 && ls > full + 0.02 && it.length && it[0].p === 'r'){ ls -= it[0].d; it.shift(); }
+        if (Math.abs(ls - full) < 0.02 && it.some(o => o.p !== 'r')){ const ba = {}; b.bass = it.map(o => { if (o.p === 'r') return { p: 'r', d: o.d }; const pa = o.acc === 'n' ? '' : o.acc, ad = pa != null ? pa : ba[o.p] != null ? ba[o.p] : KEY_OF(key, o.p[0]); ba[o.p] = ad; return { p: o.p[0] + ad + o.p.slice(1), d: o.d }; }); } }
       bars.push(b); ok.push(false);
     }
   }
@@ -1984,9 +2097,9 @@ function checkPitches(m, k, L, key, clef){
   });
   return { ok };
 }
-window.__paRead = { deskew, pageClef, unspread, pageBars, pageRepeats, pageKey, pageAcc, findHeads1, loadBitmap, measureStaves, cropLine, findHeads, headPitch, checkPitches, headBeats, findRests };   // for testing the line finder
-async function gemRead(f, signal){
-  try { const lr = await gemReadLines(f, signal); if (lr){ store.set('gmodel', lr.lineModels.join(',')); return fromBars(lr); } }
+window.__paRead = { deskew, pageClef, unspread, pageBars, pageRepeats, pageKey, keyScan, pageAcc, findHeads1, loadBitmap, measureStaves, cropLine, findHeads, headPitch, checkPitches, headBeats, findRests };   // for testing the line finder
+async function gemRead(f, signal, marks){
+  try { const lr = await gemReadLines(f, signal, null, marks); if (lr && marks) window.__lastMarks = { marked: lr.marked, reread: lr.reread, answered: lr.readerAnswered }; if (lr){ store.set('gmodel', lr.lineModels.join(',')); return fromBars(lr); } }
   catch(e){ if (signal.aborted) throw e; console.warn('line reading failed, reading the whole page', e); }
   // Ask several free Google models at once and take the best answer that arrives in time.
   // Google's free service is often "busy" (503) for a few seconds, so each model retries a few times.
@@ -2143,9 +2256,12 @@ async function photoChosen(f){
   const isPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
   let url = isPdf ? '' : URL.createObjectURL(f), phase = 'Reading the notes…';
   const t0 = Date.now();
-  $('omS').innerHTML = `<h2 id="omT">Reading the music…</h2><div class="wait"><div class="spin"></div><span id="omW">This can take a minute or two.</span></div><img alt="Your picture" id="omImg" ${url ? `src="${url}"` : ''}><div class="row"><button class="btn" data-o="stop">Stop</button></div>`;
+  Object.assign(readP, { p: 0, ms: 0, label: '', shown: 0 });
+  $('omS').innerHTML = `<h2 id="omT">Reading the music…</h2><div class="wait"><div class="ring" role="progressbar" aria-label="Reading progress"><i></i><b>0%</b></div><span id="omW">This can take a minute or two.</span></div><img alt="Your picture" id="omImg" ${url ? `src="${url}"` : ''}><div class="row"><button class="btn" data-o="stop">Stop</button></div>`;
   $('om').hidden = false;
-  const tick = setInterval(() => { const w = $('omW'); if (w) w.textContent = `${phase} ${Math.round((Date.now() - t0) / 1000)} s. This can take a minute or two.`; }, 1000);
+  readProg(2, 'Opening your picture…');
+  const tick = setInterval(() => { if (photoCtl !== ctl0 && photoCtl !== ctlR){ clearInterval(tick); return; } showProg(); const w = $('omW'); if (w) w.textContent = `${readP.label || phase} ${Math.round((Date.now() - t0) / 1000)} s`; }, 250);
+  let ctlR = null;
   const fail = msg => { clearInterval(tick); if (url) URL.revokeObjectURL(url); $('omS').innerHTML = `<h2 id="omT">Could not read the score</h2><p class="err"></p><div class="row"><button class="btn" data-o="x">Close</button><button class="btn" data-o="retry">Try another</button></div>`; $('omS').querySelector('.err').textContent = msg; };
   const baseTitle = f.name && !/^image\.|^IMG_|^photo/i.test(f.name) ? f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() : '';
   let pic = f;
@@ -2158,7 +2274,9 @@ async function photoChosen(f){
   if (omrUrl()){
     phase = 'Reading with the score scanner…';
     try {
-      const mxl = await omrRead(isPdf ? f : await forScanner(f), ctl0.signal, () => { phase = 'Waking the free score scanner…'; });
+      readProg(5, 'Sending to the score scanner…', 85, 40000);
+      const mxl = await omrRead(isPdf ? f : await forScanner(f), ctl0.signal, () => { phase = 'Waking the free score scanner…'; readP.label = ''; });
+      if (ctl0.signal.aborted) return;
       if (mxl && mxl.length > 200){
         clearInterval(tick); photoCtl = null; $('om').hidden = true;
         const id = Date.now().toString(36);
@@ -2175,11 +2293,14 @@ async function photoChosen(f){
   const lim = sample ? await sample.limits().catch(() => null) : null;
   const useClaude = !!(lim && lim.images);
   if (!useClaude && !gemKey()){ clearInterval(tick); URL.revokeObjectURL(url); return askKey(f); }
-  const ctl = photoCtl = new AbortController();
+  const ctl = photoCtl = ctlR = new AbortController();
+  if (ctl0.signal.aborted){ clearInterval(tick); return; }
   try {
     const r = useClaude ? fromBars(await sample.json(PHOTO_PROMPT, { images: [f], modelTier: 'complex', signal: ctl.signal }))
                         : await gemRead(f, ctl.signal);
-    clearInterval(tick); photoCtl = null;
+    clearInterval(tick);
+    if (ctl.signal.aborted || photoCtl !== ctl) return;           // Stop was tapped: nothing more happens
+    photoCtl = null; readProg(100, 'Done');
     if (!r || r.error || !Array.isArray(r.notes) || !r.notes.length) return fail('No music was found in this picture. Take the photo straight on, in good light, with the whole line of music in the frame.');
     const xml = jsonToMusicXML(r);
     URL.revokeObjectURL(url); $('om').hidden = true;
@@ -2740,8 +2861,9 @@ async function openCheck(id){
   $('ckPic').querySelector('.cklab').textContent = ms ? 'MuseScore pages' : 'Your photo';
   $('ckScore').querySelector('.cklab').textContent = ms ? 'What the app plays' : 'What the app read';
   $('ckNote').textContent = ms ? 'Pages drawn by MuseScore itself, beside what the app plays.' : pic ? 'Compare with your photo, bar by bar. Tap a wrong note to fix it.' : 'Tap a wrong note to fix it.';
-  $('ck').hidden = false; ckEdit(null);
-  await ckRender();
+  $('ck').hidden = false; ckEdit(null); ckInk.strokes = []; ckPen(false); $('ckPen').hidden = !e.fromPhoto; $('ckRe').hidden = !e.fromPhoto;
+  await ckRender(); ckSizeInk();
+  if (im.src && !im.complete) im.onload = () => ckSizeInk();
 }
 function ckIndex(){
   // every note of the MusicXML with its bar, staff, voice, start (in whole notes), key and divisions
@@ -2838,10 +2960,82 @@ function ckDo(k, v){
     else { const r = el.querySelector(':scope > rest'), prev = ckIndex().filter(o => o.step && o.staff === x.staff && (o.mi < x.mi || o.mi === x.mi && o.start < x.start)).pop(); const np = doc.createElementNS(el.namespaceURI, 'pitch'); const stp = prev ? prev.step : 'B', oct = prev ? prev.oct : 4; np.innerHTML = ''; const a = doc.createElementNS(el.namespaceURI, 'step'); a.textContent = stp; const b2 = doc.createElementNS(el.namespaceURI, 'octave'); b2.textContent = oct; np.append(a, b2); r.replaceWith(np); const al = keyAlter(x.fifths, stp); if (al){ const n = doc.createElementNS(el.namespaceURI, 'alter'); n.textContent = al; a.after(n); } if (!el.querySelector(':scope > type')) ckPut(el, 'type', ['pitch', 'duration', 'tie', 'voice']).textContent = 'quarter'; }
   }
   ck.changed = true; $('ckSave').disabled = false;
-  ckRender().then(() => ckEdit(ck.sel));
+  ckRender().then(() => { ckEdit(ck.sel); ckSizeInk(); });
 }
 $('ckEd').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; if (b.dataset.len) return ckDo('len', b.dataset.len); if (b.dataset.acc != null) return ckDo('acc', b.dataset.acc); if (b.dataset.k === 'done'){ ck.map.forEach(m => m.g.classList.remove('cksel')); return ckEdit(null); } ckDo(b.dataset.k); });
-$('ckClose').onclick = () => { $('ck').hidden = true; };
+$('ckClose').onclick = () => { $('ck').hidden = true; ckPen(false); };
+// the pen: the teacher draws around what is still wrong (on the photo or on the score), then the app reads those bars again
+const ckInk = { strokes: [], cur: null };
+function ckPen(on){
+  $('ck').classList.toggle('pen', !!on); $('ckPen').setAttribute('aria-pressed', !!on); $('ckHint').hidden = !on;
+  if (on){ ckEdit(null); ckSizeInk(); }
+}
+function ckSizeInk(){
+  for (const [cv, box] of [[$('ckInkP'), $('ckPicImg')], [$('ckInkS'), $('ckScoreIn')]]){
+    const r = box.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+    cv.style.width = r.width + 'px'; cv.style.height = r.height + 'px'; cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d);
+  }
+  ckDrawInk();
+}
+function ckDrawInk(){
+  for (const [cv, side] of [[$('ckInkP'), 'p'], [$('ckInkS'), 's']]){
+    const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = 'rgba(224,50,43,.85)'; g.lineWidth = Math.max(3, cv.width / 160);
+    for (const st of [...ckInk.strokes, ckInk.cur].filter(q => q && q.side === side)){ g.beginPath(); st.pts.forEach(([x, y], i) => i ? g.lineTo(x * cv.width, y * cv.height) : g.moveTo(x * cv.width, y * cv.height)); g.stroke(); }
+  }
+  $('ckUndo').hidden = !ckInk.strokes.length; $('ckRe').disabled = !ckInk.strokes.length || !ck || !ck.e.fromPhoto;
+}
+for (const [cv, side] of [['ckInkP', 'p'], ['ckInkS', 's']]){
+  const el = $(cv), at = ev => { const r = el.getBoundingClientRect(); return [Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height))]; };
+  el.addEventListener('pointerdown', ev => { if (!$('ck').classList.contains('pen')) return; ev.preventDefault(); el.setPointerCapture(ev.pointerId); ckInk.cur = { side, pts: [at(ev)] }; ckDrawInk(); });
+  el.addEventListener('pointermove', ev => { if (!ckInk.cur) return; ev.preventDefault(); ckInk.cur.pts.push(at(ev)); ckDrawInk(); });
+  const end = () => { if (!ckInk.cur) return; if (ckInk.cur.pts.length) ckInk.strokes.push(ckInk.cur); ckInk.cur = null; ckDrawInk(); };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+}
+$('ckPen').onclick = () => ckPen(!$('ck').classList.contains('pen'));
+$('ckUndo').onclick = () => { ckInk.strokes.pop(); ckDrawInk(); };
+window.addEventListener('resize', () => { if (!$('ck').hidden) ckSizeInk(); });
+$('ckZin').addEventListener('click', () => setTimeout(ckSizeInk, 50)); $('ckZout').addEventListener('click', () => setTimeout(ckSizeInk, 50));
+function ckMarks(){
+  // pen strokes on the photo as boxes (shares of the picture); strokes on the score as the bars they touch
+  const boxes = [], bars = new Set();
+  for (const st of ckInk.strokes){
+    const xs = st.pts.map(q => q[0]), ys = st.pts.map(q => q[1]), b = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+    if (st.side === 'p'){ boxes.push(b); continue; }
+    const r = $('ckScoreIn').getBoundingClientRect(), X0 = r.left + b.x0 * r.width - 12, X1 = r.left + b.x1 * r.width + 12, Y0 = r.top + b.y0 * r.height - 12, Y1 = r.top + b.y1 * r.height + 12;
+    for (const mm of ck.map || []){ const q = mm.g.getBoundingClientRect(); if (q.right >= X0 && q.left <= X1 && q.bottom >= Y0 && q.top <= Y1) bars.add(mm.x.mi); }
+  }
+  return { boxes, bars: [...bars] };
+}
+$('ckRe').onclick = async () => {
+  if (!ck || !ckInk.strokes.length) return;
+  const id = ck.id, e = ck.e, pic = await vdb.get('pic-' + id).catch(() => null);
+  if (!pic){ $('ckNote').textContent = 'The photo of this score is not kept on this device, so it cannot be read again. Tap the wrong notes to fix them.'; return; }
+  const marks = ckMarks(); ckPen(false);
+  const t0 = Date.now(); Object.assign(readP, { p: 0, ms: 0, label: '', shown: 0 });
+  $('omS').innerHTML = `<h2 id="omT">Reading the marked bars again…</h2><div class="wait"><div class="ring" role="progressbar" aria-label="Reading progress"><i></i><b>0%</b></div><span id="omW"></span></div><div class="row"><button class="btn" data-o="stop">Stop</button></div>`;
+  $('om').hidden = false;
+  const ctl = photoCtl = new AbortController();
+  const tick = setInterval(() => { if (photoCtl !== ctl){ clearInterval(tick); return; } showProg(); const w = $('omW'); if (w) w.textContent = `${readP.label} ${Math.round((Date.now() - t0) / 1000)} s`; }, 250);
+  try {
+    window.__lastMarks = null;
+    const r = await gemRead(pic, ctl.signal, marks);
+    clearInterval(tick); if (ctl.signal.aborted || photoCtl !== ctl) return;
+    photoCtl = null; $('om').hidden = true;
+    if (!r || !Array.isArray(r.notes) || !r.notes.length) throw new Error('nothing');
+    const lm = window.__lastMarks || {};
+    const xml = jsonToMusicXML(Object.assign(r, { title: e.title }));
+    const L = myList(), ent = L.find(x => x.id === id) || tempScores[id];
+    if (ent){ ent.kind = 'xml'; ent.data = xml; if (L.includes(ent)) store.set('my', L); }
+    ckInk.strokes = []; await openCheck(id);
+    $('ckNote').textContent = !lm.marked ? 'Your marks did not touch a line of music. Draw around the wrong notes themselves, then tap Read again.'
+      : !lm.answered ? 'Google\'s reader did not answer just now, so the marked bars could not be read again. Try Read again in a minute, or tap the wrong notes to fix them.'
+      : lm.reread ? 'Read again: ' + lm.reread + ' marked bar' + (lm.reread > 1 ? 's were' : ' was') + ' read once more. Compare again; tap a note to fix it.'
+      : 'Read again, but the reader saw the marked bars the same way. Tap the wrong notes to fix them by hand.';
+  } catch(err){
+    clearInterval(tick); if (ctl.signal.aborted) return; photoCtl = null; $('om').hidden = true;
+    $('ckNote').textContent = 'The bars could not be read again just now. Tap the wrong notes to fix them.';
+  }
+};
 $('ckSave').onclick = () => {
   if (!ck) return;
   const xml = new XMLSerializer().serializeToString(ck.doc), L = myList(), e = L.find(x => x.id === ck.id) || tempScores[ck.id];
@@ -2855,7 +3049,7 @@ $('ckSave').onclick = () => {
   sync($('ckPic'), $('ckScore')); sync($('ckScore'), $('ckPic')); }
 $('ckZin').onclick = () => { const z = Math.min(4, +getComputedStyle($('ckPic')).getPropertyValue('--z') * 1.4); $('ckPic').style.setProperty('--z', z); };
 $('ckZout').onclick = () => { const z = Math.max(1, +getComputedStyle($('ckPic')).getPropertyValue('--z') / 1.4); $('ckPic').style.setProperty('--z', z); };
-window.__ck = () => ck; window.__song = () => song; window.__imp = { mscxToMusicXML, msczToMusicXML, unzip, mxlText };
+window.__ck = () => ck; window.__ckMarks = () => ckMarks(); window.__song = () => song; window.__imp = { mscxToMusicXML, msczToMusicXML, unzip, mxlText };
 $('ckBtn').onclick = () => { if (song && song.custom) openCheck(song.id); };
 
 renderMine();
