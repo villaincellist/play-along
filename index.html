@@ -100,6 +100,8 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--G);outline-offset:2
 #ck.pen canvas.ink{pointer-events:auto;touch-action:none;cursor:crosshair}#ck.pen #ckPic,#ck.pen #ckScore{outline:3px dashed #e0322b;outline-offset:-3px}
 #ck .btn.pen svg{width:20px;height:20px;margin-right:6px}#ck .btn.pen[aria-pressed=true]{background:#e0322b;color:#fff;border-color:#e0322b}
 #ck #ckRe:not(:disabled){background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#ck .dbt{position:absolute;z-index:2;border:3px solid #e0322b;background:rgba(224,50,43,.10);border-radius:8px;padding:0;cursor:pointer}#ck .dbt.ok{border-color:#2f9e44;background:rgba(47,158,68,.08)}#ck.pen .dbt{pointer-events:none}
+#ckNote .btn{min-height:34px;padding:0 12px;margin-left:6px}
 #ckHint{padding:6px 12px;background:#fff4f3;color:#8a1c17;font-size:15px;border-bottom:2px solid var(--line)}#ckHint[hidden]{display:none}
 #ckEd{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;border-top:2px solid var(--line);background:var(--card)}#ckEd[hidden]{display:none}#ckEd b{min-width:48px;font-size:18px}#ckEd .btn{min-height:44px}#ckEd .btn[aria-pressed=true]{background:var(--acc);color:#fff}
 #om{position:fixed;inset:0;z-index:50;background:rgb(10 12 30/.45);display:grid;place-items:center;padding:16px}
@@ -1017,6 +1019,24 @@ async function pdfToImage(f, maxPages = 3){
 /* ---- Free score scanner (Audiveris on a free server): exact for clean prints and PDFs; the device reader is the backup ---- */
 const OMR0 = '';                          // the scanner's address, once it is online
 (() => { const m = /[#&]omr=([^&]+)/.exec(location.hash); if (m){ store.set('omr', decodeURIComponent(m[1])); history.replaceState(null, '', location.pathname + location.search + (location.hash.replace(/[#&]?omr=[^&]+/, '') || '')); } })();
+// the score reader service (three readings with homr, every doubtful bar flagged); its address once it is online,
+// or set once with a link ...#sr=https://<host> (and #srkey=<key> when the server asks for one)
+const SR0 = '';
+(() => { for (const [k, nm] of [['sr', 'sr'], ['srkey', 'srkey']]){ const m = new RegExp('[#&]' + k + '=([^&]+)').exec(location.hash); if (m){ store.set(nm, decodeURIComponent(m[1])); history.replaceState(null, '', location.pathname + location.search + (location.hash.replace(new RegExp('[#&]?' + k + '=[^&]+'), '') || '')); } } })();
+function srUrl(){ return String(store.get('sr', '') || SR0).replace(/\/+$/, ''); }
+async function srRead(blob, name, signal, onWait){
+  const u = srUrl(); if (!u) return null;
+  const t0 = Date.now(), key = store.get('srkey', '');
+  while (Date.now() - t0 < 240000){                          // a photo page takes about a minute; a sleeping server wakes first
+    const fd = new FormData(); fd.append('file', blob, name || 'page.jpg'); fd.append('strict', '1');      // safe mode: every bar it is unsure of is flagged
+    let r = null; try { r = await fetch(u + '/read', { method: 'POST', body: fd, headers: key ? { 'X-Api-Key': key } : {}, signal }); } catch(e){ if (signal.aborted) throw e; }
+    if (r && r.ok){ const j = await r.json(); return Array.isArray(j.pages) ? (j.pages.find(q => q && q.ok) || j.pages[0] || { ok: false }) : j; }
+    if (r && [400, 401, 403, 413, 415, 422].includes(r.status)) return { ok: false, status: r.status };
+    if (onWait) onWait(Math.round((Date.now() - t0) / 1000));
+    await new Promise(ok => setTimeout(ok, 6000));
+  }
+  return null;
+}
 function omrUrl(){ return String(store.get('omr', '') || OMR0).replace(/\/+$/, ''); }
 function omrWake(){ const u = omrUrl(); if (u) fetch(u + '/', { cache: 'no-store' }).catch(() => {}); }   // a sleeping free server needs a minute to wake
 async function forScanner(f){            // very big photos are sent at 3200 px
@@ -1238,7 +1258,7 @@ const LINE_RULES = `Method (work it out before answering):
 4. Check every bar against the time signature. If it does not add up, look again at beams, dots, ties and rests. If the print itself does not add up (a pickup at the start, a short last bar), keep the printed values exactly. Never adjust values to make a bar fit and never guess.
 
 Durations are in quarter-note beats: whole 4, dotted half 3, half 2, dotted quarter 1.5, quarter 1, dotted eighth 0.75, eighth 0.5, sixteenth 0.25, triplet eighth 0.3333. Rests the same: {"p":"r","d":0.5} is an eighth rest. Pitches with their real accidental: "F#4", "Bb3"; middle C is C4; a treble clef with a small 8 under it is read as treble.
-Note marks, only where printed: "tie": true on the first note of a tie; "dyn": "pp"|"p"|"mp"|"mf"|"f"|"ff"|"sf"|"sfz"|"fp" on the note it stands under or over; "art": ["staccato"|"accent"|"tenuto"|"marcato"|"staccatissimo"]; "fermata": true; "orn": "trill"|"mordent"|"turn"; "slur": "start"|"stop"; "hairpin": "cresc"|"dim"|"stop"; "l": lyric syllable ("sun-" when the word goes on).
+Note marks, only where printed: "tie": true on the first note of a tie; "dyn": "pp"|"p"|"mp"|"mf"|"f"|"ff"|"sf"|"sfz"|"fp" on the note it stands under or over; "art": ["staccato"|"accent"|"tenuto"|"marcato"|"staccatissimo"]; "fermata": true; "orn": "trill"|"mordent"|"turn"; "slur": "start"|"stop"; "hairpin": "cresc"|"dim"|"stop"; "l": lyric syllable ("sun-" when the word goes on); "l2": the syllable of the second verse line under it, when two lines of words are printed.
 Bar marks: "repeatStart": true if the bar begins with a start-repeat sign |: ; "repeatEnd": true if it ends with an end-repeat sign :| ; "ending": 1 or 2 if a volta bracket "1." or "2." is over it.
 If one staff holds two voices (stems up and down), the upper voice goes in "notes" and the lower one in "bass" of the same bar. A second staff (left hand) goes in "bass" too.
 `;
@@ -1391,6 +1411,20 @@ async function gemReadLines(f, signal, progress, marks){
     res = { m: 'page only', val: { title: '', clef: 'treble', key: 0, time: common === 3 && false ? [6, 8] : tguess, tempo: 96, lines: systems.map(() => ({ bars: [] })) } };
     console.info('photo reading: no reader answered, page only, time', tguess.join('/'));
   }
+  // the time signature may not be printed on this page (a later page of a song): the bars on the page show how long a bar is.
+  // When most bars agree and the reader's time does not fit them, the page wins (dotted notes in groups of three = 6/8, 9/8, 12/8)
+  try {
+    const pbT = systems.map((_, k) => { try { return pageBars(m, k, 'treble') || []; } catch(e){ return []; } }).flat();
+    const sums = {}; let dotted = 0, all = 0;
+    pbT.forEach(it => { const sm = +it.reduce((a, o) => a + o.d, 0).toFixed(3); if (sm > 0) sums[sm] = (sums[sm] || 0) + 1; it.forEach(o => { all++; if ([0.75, 1.5, 3].includes(o.d)) dotted++; }); });
+    const [cs, cn] = Object.entries(sums).sort((a, b) => b[1] - a[1])[0] || [0, 0], common = +cs;
+    const vt = Array.isArray(res.val.time) ? res.val.time : null;
+    if (common && cn >= Math.max(3, pbT.length * 0.4) && (!vt || Math.abs(barLenOf(vt) - common) > 0.02)){
+      const comp = dotted >= all * 0.25;
+      const t2 = { 1.5: [3, 8], 2: [2, 4], 3: comp ? [6, 8] : [3, 4], 4: [4, 4], 4.5: [9, 8], 6: comp ? [12, 8] : [6, 4], 5: [5, 4], 2.5: [5, 8] }[common];
+      if (t2){ console.info('photo reading: bars on the page are', common, 'beats; time', t2.join('/'), 'instead of', vt && vt.join('/')); res.val.time = t2; }
+    }
+  } catch(e){ console.warn('time from page', e); }
   let pk = 0; try { pk = pageKey(m); } catch(e){}
   let pcl = null; try { pcl = pageClef(m, 0); } catch(e){}
   console.info('photo reading: clef on the page', pcl);
@@ -2005,12 +2039,15 @@ function finalizeLine(m, k, L, key, clef, full, n){
         acc[o.p] = accd; o.p = L2 + accd + oct;
         if (o._ch){ Object.assign(o, chordOf({ ch: o._ch }, key, acc)); delete o._ch; }
         if (a){
-          for (const f of ['dyn', 'art', 'fermata', 'orn', 'slur', 'hairpin', 'l']) if (a[f] != null) o[f] = a[f];     // ties come from the page only
+          for (const f of ['dyn', 'art', 'fermata', 'orn', 'slur', 'hairpin', 'l', 'l2']) if (a[f] != null) o[f] = a[f];     // ties come from the page only
           if (o.tie) delete o.slur;          // a reader often calls a tie a slur: the page's tie is the one printed
           const ad = parseFloat(a.d); if (Math.abs(ad - o.d * 2 / 3) < 0.02) o.d = ad;          // triplet
         }
         ni++;
       });
+      // lyrics when the reader counted the notes differently (chords, a second voice): each syllable goes to the note that starts at the same beat
+      if (!sameCount && ai){ let t = 0; const at = []; for (const q of barNotes(ai)){ if (q && (q.l || q.l2) && q.p !== 'r') at.push({ t, l: q.l, l2: q.l2 }); t += parseFloat(q && q.d) || 0; }
+        let u = 0; for (const o of out){ const z = at.find(q => Math.abs(q.t - u) < 0.02); if (z && o.p !== 'r' && !o.l && !o.l2){ if (z.l) o.l = z.l; if (z.l2) o.l2 = z.l2; } u += o.d; } }
       // a dynamic only where the page has a mark under (or over) that note: readers put an "f" in the wrong one of two equal bars
       { const st0 = sy.staves[0], s0 = st0.s, { W: MW, H: MH, dark: MD } = m;
         const ink = (x0, x1, y0, y1) => { let n = 0; for (let y = Math.max(0, Math.round(y0)); y < Math.min(MH, y1); y++){ let run = 0, row = 0; for (let x = Math.max(0, Math.round(x0)); x < Math.min(MW, x1); x++){ if (MD[y * MW + x]){ run++; row++; } else run = 0; if (run > s0 * 2.2){ row = 0; break; } } n += row; } return n; };     // long lines (ledger lines, brackets) do not count
@@ -2203,7 +2240,7 @@ Rules:
 - A chord is "p": ["C4","E4"]. Tied notes: put "tie": true on the first note of the tie.
 - Printed marks on a note, only where printed: "dyn" for a dynamic under or over it ("pp","p","mp","mf","f","ff","sf","sfz","fp"), "art" for articulations (any of "staccato","accent","tenuto","marcato","staccatissimo"), "fermata": true, "orn": "trill" or "mordent" or "turn", "slur": "start" or "stop" on the first and last note of a slur, "hairpin": "cresc" or "dim" on the note where a hairpin starts and "stop" where it ends.
 - Repeat signs: "rs": true on the first note after a start-repeat sign |: and "re": true on the last note before an end-repeat sign :|. "fine": true on the last note of the piece if the final barline is printed.
-- If a lyric syllable is printed under a note, put it in "l". If the syllable continues a word on the next note, end it with "-" (e.g. "sun-", "ny").
+- If a lyric syllable is printed under a note, put it in "l". If the syllable continues a word on the next note, end it with "-" (e.g. "sun-", "ny"). When two lines of words are printed (two verses), put the lower line's syllable in "l2".
 - "tempo" is always in QUARTER notes per minute, even in 3/8 or 6/8 (eighth = 120 means tempo 60). Use a printed metronome mark if there is one, otherwise choose a sensible tempo for the style.
 - Durations are always in quarter-note beats, also in 3/8 or 6/8 (a 3/8 bar holds 1.5 beats).
 - The note AND rest durations in each bar must add up to the time signature (check each bar; a short bar usually means a missed rest or dot - look at the picture again).
@@ -2272,6 +2309,23 @@ async function photoChosen(f){
   if (isPdf){
     try { phase = 'Opening the PDF…'; const r = await pdfToImage(f); pic = r.blob; url = URL.createObjectURL(pic); const im = $('omImg'); if (im) im.src = url; }
     catch(e){ console.warn(e); return fail('This PDF could not be opened. If it came from a music program, export MusicXML from that program and open that file instead.'); }
+  }
+  // 0. the score reader service: the best MusicXML and a verdict for every bar; doubtful bars are shown on the check screen
+  if (srUrl()){
+    try {
+      readProg(4, 'Sending to the score reader…', 90, 60000);
+      const r = await srRead(pic, (f.name || 'page').replace(/\.pdf$/i, '.png'), ctl0.signal, () => { readP.label = 'Waking the score reader…'; });
+      if (ctl0.signal.aborted) return;
+      if (r && r.ok && r.musicxml){
+        clearInterval(tick); photoCtl = null; $('om').hidden = true;
+        const id = Date.now().toString(36), doubt = (r.bars || []).filter(b => b && b.status === 'doubtful').map(b => ({ staff: b.staff, bar: b.bar, number: b.number, reasons: b.reasons || [] }));
+        await vdb.set('pic-' + id, pic).catch(() => {});
+        saveEntry({ id, title: baseTitle || 'Photo score ' + new Date().toLocaleDateString(), kind: 'xml', data: r.musicxml, fromPhoto: true, by: 'reader', doubt, summary: r.summary || null });
+        setTimeout(() => openCheck(id), 600);
+        return;
+      }
+      if (r && r.ok === false && !r.status) return fail('This page could not be read. Take the photo again with the page flat, in bright even light, straight from above.');
+    } catch(e){ if (ctl0.signal.aborted){ clearInterval(tick); if (url) URL.revokeObjectURL(url); return; } console.warn('score reader', e); }
   }
   // 1. the free score scanner (exact on clean prints and PDFs); if it is not there or finds nothing, this device reads the picture
   if (omrUrl()){
@@ -2382,7 +2436,9 @@ function jsonToMusicXML(r){
     if (trip) x += '<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification>';
     const mk = i === 0 ? marks(e.n, firstSeg, lastSeg) : '';
     if ((p && (tStart || tStop)) || mk) x += `<notations>${p && tStop ? '<tied type="stop"/>' : ''}${p && tStart ? '<tied type="start"/>' : ''}${mk}</notations>`;
-    if (lyr && i === 0){ const t = lyr.replace(/^-|-$/g, ''); x += `<lyric number="1"><syllabic>${lyr.endsWith('-') ? (lyr.startsWith('-') ? 'middle' : 'begin') : lyr.startsWith('-') ? 'end' : 'single'}</syllabic><text>${xe(t)}</text></lyric>`; }
+    const lyX = (ly, nr) => { const t = ly.replace(/^-|-$/g, ''); return `<lyric number="${nr}"><syllabic>${ly.endsWith('-') ? (ly.startsWith('-') ? 'middle' : 'begin') : ly.startsWith('-') ? 'end' : 'single'}</syllabic><text>${xe(t)}</text></lyric>`; };
+    if (lyr && i === 0) x += lyX(lyr, 1);
+    if (i === 0 && firstSeg && e.n && e.n.l2) x += lyX(String(e.n.l2), 2);
     return x + '</note>';
   }).join('');
   for (const e of ev){
@@ -2863,7 +2919,8 @@ async function openCheck(id){
   const ms = e.from === 'musescore';
   $('ckPic').querySelector('.cklab').textContent = ms ? 'MuseScore pages' : 'Your photo';
   $('ckScore').querySelector('.cklab').textContent = ms ? 'What the app plays' : 'What the app read';
-  $('ckNote').textContent = ms ? 'Pages drawn by MuseScore itself, beside what the app plays.' : pic ? 'Compare with your photo, bar by bar. Tap a wrong note to fix it.' : 'Tap a wrong note to fix it.';
+  const dl = (e.doubt || []).filter(b => !b.ok).length;
+  $('ckNote').textContent = e.by === 'reader' ? (dl ? 'The score reader is not sure of ' + dl + ' bar' + (dl > 1 ? 's' : '') + ', marked red. Tap a red bar, compare it with your photo, then confirm it or fix its notes.' : 'The score reader agreed on every bar. Still compare with your photo; tap a note to fix it.') + ' (Uses homr, https://github.com/liebharc/homr)' : ms ? 'Pages drawn by MuseScore itself, beside what the app plays.' : pic ? 'Compare with your photo, bar by bar. Tap a wrong note to fix it.' : 'Tap a wrong note to fix it.';
   $('ck').hidden = false; ckEdit(null); ckInk.strokes = []; ckPen(false); $('ckPen').hidden = !e.fromPhoto; $('ckRe').hidden = !e.fromPhoto;
   await ckRender(); ckSizeInk();
   if (im.src && !im.complete) im.onload = () => ckSizeInk();
@@ -2909,7 +2966,33 @@ async function ckRender(){
     if (x && g) map.push({ x, g });
   }))); }));
   ck.map = map;
+  ckDoubts(osmd);
   if (ck.sel){ const m = map.find(o => o.x.el === ck.sel.el); if (m){ ck.sel = m.x; m.g.classList.add('cksel'); } else ckEdit(null); }
+}
+// bars the score reader was not sure of: a red box with the reason; the teacher taps it, compares with the photo and confirms
+// it ("Looks right") or fixes the notes. A flag is never hidden or corrected without the teacher.
+function ckDoubts(osmd){
+  const pw = $('ckScoreIn').parentNode; pw.querySelectorAll('.dbt').forEach(n => n.remove());
+  const list = (ck.e && ck.e.doubt) || []; if (!list.length) return;
+  const svg = $('ckScoreIn').querySelector('svg'); if (!svg) return;
+  const sr = svg.getBoundingClientRect(), pr = pw.getBoundingClientRect(), u = 10 * osmd.zoom;
+  osmd.GraphicSheet.MeasureList.forEach((row, mi) => row.forEach((gm, si) => {
+    if (!gm) return;
+    const num = String(gm.MeasureNumber), d = list.find(b => (b.number != null ? String(b.number) === num : +b.bar === mi + 1) && (+b.staff || 1) === si + 1); if (!d) return;
+    const ps = gm.PositionAndShape, x = ps.AbsolutePosition.x * u + sr.left - pr.left, y = ps.AbsolutePosition.y * u + sr.top - pr.top;
+    const el = document.createElement('button'); el.className = 'dbt' + (d.ok ? ' ok' : ''); el.type = 'button';
+    el.style.cssText = `left:${x + ps.BorderLeft * u - 4}px;top:${y + ps.BorderTop * u - 6}px;width:${(ps.BorderRight - ps.BorderLeft) * u + 8}px;height:${(ps.BorderBottom - ps.BorderTop) * u + 12}px`;
+    el.setAttribute('aria-label', 'Bar ' + num + ': ' + (d.ok ? 'checked' : 'please check') + '. ' + (d.reasons || []).join(', '));
+    el.onclick = ev => { ev.stopPropagation(); ckDoubtShow(d, num); };
+    pw.appendChild(el);
+  }));
+}
+function ckDoubtShow(d, num){
+  const n = $('ckNote'); n.textContent = '';
+  const t = document.createElement('span'); t.textContent = 'Bar ' + num + (d.staff > 1 ? ' (lower staff)' : '') + ': ' + (d.reasons && d.reasons.length ? d.reasons.join(', ') : 'the reader was not sure') + '. Compare with your photo. ';
+  const b = document.createElement('button'); b.className = 'btn'; b.textContent = d.ok ? 'Mark as doubtful again' : 'Looks right';
+  b.onclick = () => { d.ok = !d.ok; ck.changed = true; $('ckSave').disabled = false; ckRender(); ckDoubtShow(d, num); };
+  n.append(t, b);
 }
 $('ckScoreIn').addEventListener('click', ev => {
   if (!ck || !ck.map) return;
@@ -3042,7 +3125,7 @@ $('ckRe').onclick = async () => {
 $('ckSave').onclick = () => {
   if (!ck) return;
   const xml = new XMLSerializer().serializeToString(ck.doc), L = myList(), e = L.find(x => x.id === ck.id) || tempScores[ck.id];
-  if (e){ e.kind = 'xml'; e.data = xml; e.checked = true; if (L.includes(e)) store.set('my', L); }
+  if (e){ e.kind = 'xml'; e.data = xml; e.checked = true; if (ck.e && ck.e.doubt) e.doubt = ck.e.doubt; if (L.includes(e)) store.set('my', L); }
   $('ck').hidden = true; route();
 };
 { // scrolling one side moves the other the same share of the way, so the same bars stay side by side
