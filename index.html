@@ -92,7 +92,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--G);outline-offset:2
 #ck .ckb{flex:1;display:grid;grid-template-columns:1fr 1fr;min-height:0}#ck.nopic .ckb{grid-template-columns:1fr}#ck.nopic #ckPic{display:none}
 @media (orientation:portrait){#ck .ckb{grid-template-columns:1fr;grid-template-rows:1fr 1fr}#ck.nopic .ckb{grid-template-rows:1fr}}
 #ckPic{position:relative;overflow:auto;background:#fff;--z:1;border-right:2px solid var(--line)}#ckPic img{display:block;width:calc(100% * var(--z))}
-#ckPic .zm{position:sticky;top:6px;left:6px;z-index:2;display:flex;gap:6px;width:max-content;height:0}#ckPic .zm .btn{min-width:44px}
+#ckScore .zm{position:sticky;top:6px;left:6px;z-index:4;display:flex;gap:6px;width:max-content;height:0}#ckScore .zm .btn{min-width:44px}#ckPic .zm{position:sticky;top:6px;left:6px;z-index:2;display:flex;gap:6px;width:max-content;height:0}#ckPic .zm .btn{min-width:44px}
 #ckPic,#ckScore{min-height:0;min-width:0;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}#ckScore{overflow:auto;background:#fff;color:#000;position:relative}
 .cklab{position:sticky;top:6px;float:right;margin:6px 8px 0 0;z-index:2;background:var(--ink);color:var(--bg);font:700 13px Nunito,sans-serif;padding:4px 10px;border-radius:99px;opacity:.85;pointer-events:none}
 @media (orientation:portrait){#ckPic{border-right:0;border-bottom:3px solid var(--line)}}#ckScoreIn{min-height:100%;cursor:pointer}#ckScoreIn .cksel path,#ckScoreIn .cksel ellipse{fill:#e12328!important;stroke:#e12328!important}
@@ -172,7 +172,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--G);outline-offset:2
 <div id="ck" hidden role="dialog" aria-label="Check the notes">
   <header><h2>Check the notes</h2><span id="ckNote"></span><span class="sp"></span><button class="btn pen" id="ckPen" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/></svg>Mark what is wrong</button><button class="btn" id="ckUndo" hidden>Undo mark</button><button class="btn pri" id="ckRe" disabled>Read again</button><button class="btn" id="ckClose">Close</button><button class="btn pri" id="ckSave" disabled>Keep my fixes</button></header>
   <div id="ckHint" hidden>Draw around the wrong notes, on your photo or on the app's score. Then tap <b>Read again</b>.</div>
-  <div class="ckb"><div id="ckPic"><div class="zm"><button class="btn" id="ckZout" aria-label="Smaller photo">−</button><button class="btn" id="ckZin" aria-label="Bigger photo">+</button></div><span class="cklab">Your photo</span><div class="pw"><img id="ckPicImg" alt="Your photo of the score"><canvas id="ckInkP" class="ink"></canvas></div></div><div id="ckScore"><span class="cklab">What the app read</span><div class="pw"><div id="ckScoreIn"></div><canvas id="ckInkS" class="ink"></canvas></div></div></div>
+  <div class="ckb"><div id="ckPic"><div class="zm"><button class="btn" id="ckZout" aria-label="Smaller photo">−</button><button class="btn" id="ckZin" aria-label="Bigger photo">+</button></div><span class="cklab">Your photo</span><div class="pw"><img id="ckPicImg" alt="Your photo of the score"><canvas id="ckInkP" class="ink"></canvas></div></div><div id="ckScore"><div class="zm"><button class="btn" id="ckSZout" aria-label="Smaller score">−</button><button class="btn" id="ckSZin" aria-label="Bigger score">+</button></div><span class="cklab">What the app read</span><div class="pw"><div id="ckScoreIn"></div><canvas id="ckInkS" class="ink"></canvas></div></div></div>
   <div id="ckEd" hidden><b id="ckWhat"></b>
     <button class="btn np" data-k="up" aria-label="One step higher">▲ Higher</button><button class="btn np" data-k="down" aria-label="One step lower">▼ Lower</button>
     <button class="btn np" data-acc="1">♯</button><button class="btn np" data-acc="-1">♭</button><button class="btn np" data-acc="0">♮</button>
@@ -1770,7 +1770,7 @@ function pageBars(m, k, clef, si){
     // heads stacked at one x with their stem the same way are a chord (keep the top one); stems the other way are a second voice
     // (a note can stand close after a single barline; only a repeat sign's dots need the wider margin)
     const xaH = j > 0 && prev.thick && !prev.pair ? (prev.xr || prev.x) + s * 0.3 : xa;
-    const grp = []; for (const hd of heads.filter(h => h.x > xaH && h.x < xb && h.d != null)){ const g = [...grp].reverse().find(q => Math.abs(hd.x - q.x) < s * 0.7 && !!q.down === !!hd.down); if (g){ if (hd.y < g.y) grp[grp.indexOf(g)] = hd; } else grp.push(hd); }
+    const grp = []; for (const hd of heads.filter(h => h.x > xaH && h.x < xb && h.d != null)){ const g = [...grp].reverse().find(q => Math.abs(hd.x - q.x) < s * 0.7 && !!q.down === !!hd.down); if (g){ const all = [...(g.ch || []), g, hd]; const top = all.reduce((a, b) => b.y < a.y ? b : a); top.ch = all.filter(q => q !== top && Math.abs(q.y - top.y) > s * 0.3); all.forEach(q => { if (q !== top) delete q.ch; }); grp[grp.indexOf(g)] = top; } else grp.push(hd); }
     grp.sort((p, q) => p.x - q.x);
     // a closed loop in a time-signature figure is not a whole note
     if (j === 0){ const fs = grp.find(h => h.d !== 4); while (grp.length && grp[0].d === 4 && fs && grp[0].x < fs.x) grp.shift(); }
@@ -1806,7 +1806,7 @@ function pageBars(m, k, clef, si){
     }
     // a tie (and the dot before it) between two notes of the same pitch is not a rest
     rs = rs.filter(r => { const L = grp.filter(h => h.x < r.x).pop(), R = grp.find(h => h.x > r.x); return !(L && R && Math.abs(L.y - R.y) < s * 0.3 && tiedOnPage(m, st, L, R)); });
-    const items = [...grp.map(h => { const q = headPitch(st, h.y, clef); let acc = null; try { acc = pageAcc(m, st, h, heads, j && prev.thick ? (prev.xr || prev.x) + s * 0.3 : xa); } catch(e){} return { x: h.x, y: h.y, p: q.letter + q.oct, d: h.d, down: !!h.down, h, acc }; }), ...rs.map(r => ({ x: r.x, p: 'r', d: r.d }))].sort((a, b) => a.x - b.x);
+    const items = [...grp.map(h => { const q = headPitch(st, h.y, clef); let acc = null; try { acc = pageAcc(m, st, h, heads, j && prev.thick ? (prev.xr || prev.x) + s * 0.3 : xa); } catch(e){} const ch = (h.ch || []).sort((a, b) => a.y - b.y).map(c => { const qc = headPitch(st, c.y, clef); let ac = null; try { ac = pageAcc(m, st, c, heads, j && prev.thick ? (prev.xr || prev.x) + s * 0.3 : xa); } catch(e){} if (ac && ac === acc && Math.abs(c.y - h.y) < s * 2.5) ac = null;   /* (the top note's own sign, seen again) */ return { p: qc.letter + qc.oct, acc: ac }; }).filter((c, i, a) => c.p !== q.letter + q.oct && a.findIndex(z => z.p === c.p) === i); return Object.assign({ x: h.x, y: h.y, p: q.letter + q.oct, d: h.d, down: !!h.down, h, acc }, ch.length ? { ch } : {}); }), ...rs.map(r => ({ x: r.x, p: 'r', d: r.d }))].sort((a, b) => a.x - b.x);
     // ties: next note of the same pitch with an arc between (also across the barline to the next bar)
     // (in two voices the next note is the next one with its stem the same way)
     for (let i = 0; i + 1 < items.length; i++){ const a = items[i]; if (a.p === 'r') continue; const nx = items[i + 1], b = items.slice(i + 1).find(q => q.p === 'r' || q.down === a.down); if (nx && a.p === nx.p && tiedOnPage(m, st, a.h, nx.h) || b && b !== nx && a.p === b.p && tiedOnPage(m, st, a.h, b.h)) a.tie = true; }
@@ -1954,6 +1954,8 @@ function pageRepeats(m, k){
   });
 }
 const KEY_OF = (key, L) => key > 0 && KEY_SHARPS.slice(0, key).includes(L) ? '#' : key < 0 && KEY_FLATS.slice(0, -key).includes(L) ? 'b' : '';
+// the other notes of a chord (a double stop) with their signs: a printed sign, else an earlier sign in the bar, else the key
+const chordOf = (o, key, accMap) => o.ch && o.ch.length ? { ch: o.ch.map(c => { const L2 = c.p[0], pa = c.acc === 'n' ? '' : c.acc, ad = pa != null ? pa : accMap[c.p] != null ? accMap[c.p] : KEY_OF(key, L2); accMap[c.p] = ad; return L2 + ad + c.p.slice(1); }) } : {};
 function finalizeLine(m, k, L, key, clef, full, n){
   // build each bar of line k from the page where the page adds up; the reader adds accidentals, ties and marks
   const sy = m.systems[k], aiBars = (L && Array.isArray(L.bars)) ? L.bars : [];
@@ -1984,12 +1986,12 @@ function finalizeLine(m, k, L, key, clef, full, n){
       const pn = items.filter(o => o.p !== 'r'), an = barNotes(b).filter(o => o && o.p && o.p !== 'r');
       if (pn.length === an.length) an.forEach((o, i) => { const a = dia(o.p), q = dia(pn[i].p); if (a != null && q != null && Math.abs(a - q) > 1){ const mm = /^([A-G])([#b]*)(-?\d)$/.exec(String(o.p)); o.p = pn[i].p[0] + (mm[1] === pn[i].p[0] ? mm[2] : '') + pn[i].p.slice(1); } });
       barNotes(b).forEach(o => { const mm = o && /^([A-G])([#b]*)(-?\d)$/.exec(String(o.p)); if (!mm) return; const ka = KEY_OF(key, mm[1]); if (mm[2] !== ka && !signs.has(mm[1])) o.p = mm[1] + ka + mm[3]; });
-      if (!b.bass && pbBass && pbBass[j]){ const it = pbBass[j].slice(), ls = it.reduce((a, o) => a + o.d, 0); if (Math.abs(ls - barSum(b)) < 0.02 && it.some(o => o.p !== 'r')){ const ba = {}; b.bass = it.map(o => { if (o.p === 'r') return { p: 'r', d: o.d }; const pa = o.acc === 'n' ? '' : o.acc, ad = pa != null ? pa : ba[o.p] != null ? ba[o.p] : KEY_OF(key, o.p[0]); ba[o.p] = ad; return { p: o.p[0] + ad + o.p.slice(1), d: o.d }; }); } }
+      if (!b.bass && pbBass && pbBass[j]){ const it = pbBass[j].slice(), ls = it.reduce((a, o) => a + o.d, 0); if (Math.abs(ls - barSum(b)) < 0.02 && it.some(o => o.p !== 'r')){ const ba = {}; b.bass = it.map(o => { if (o.p === 'r') return { p: 'r', d: o.d }; const pa = o.acc === 'n' ? '' : o.acc, ad = pa != null ? pa : ba[o.p] != null ? ba[o.p] : KEY_OF(key, o.p[0]); ba[o.p] = ad; return Object.assign({ p: o.p[0] + ad + o.p.slice(1), d: o.d }, chordOf(o, key, ba)); }); } }
       b.reread = true; bars.push(b); ok.push(true); continue;
     }
     if (fits(sum, j) && notes.length){
       const acc = {}, sameCount = aiNotes.length === notes.length;
-      const out = items.map(o => Object.assign(o.tie ? { p: o.p, d: o.d, tie: true } : { p: o.p, d: o.d }, o.acc ? { pacc: o.acc } : {}));
+      const out = items.map(o => Object.assign(o.tie ? { p: o.p, d: o.d, tie: true } : { p: o.p, d: o.d }, o.acc ? { pacc: o.acc } : {}, o.ch ? { _ch: o.ch } : {}));
       let ni = 0;
       out.forEach(o => {
         if (o.p === 'r') return;
@@ -2001,6 +2003,7 @@ function finalizeLine(m, k, L, key, clef, full, n){
         const accd = pa != null ? (aiA && aiA !== o.pacc0 ? aiA : pa) : acc[o.p] != null ? acc[o.p] : KEY_OF(key, L2);
         delete o.pacc0;
         acc[o.p] = accd; o.p = L2 + accd + oct;
+        if (o._ch){ Object.assign(o, chordOf({ ch: o._ch }, key, acc)); delete o._ch; }
         if (a){
           for (const f of ['dyn', 'art', 'fermata', 'orn', 'slur', 'hairpin', 'l']) if (a[f] != null) o[f] = a[f];     // ties come from the page only
           if (o.tie) delete o.slur;          // a reader often calls a tie a slur: the page's tie is the one printed
@@ -2029,7 +2032,7 @@ function finalizeLine(m, k, L, key, clef, full, n){
         const bacc = {};
         if (Math.abs(ls - sum) < 0.02 && it.some(o => o.p !== 'r')) b.bass = it.map(o => { if (o.p === 'r') return { p: 'r', d: o.d };
           const L2 = o.p[0], pa = o.acc === 'n' ? '' : o.acc, ad = pa != null ? pa : bacc[o.p] != null ? bacc[o.p] : KEY_OF(key, L2); bacc[o.p] = ad;
-          return Object.assign({ p: L2 + ad + o.p.slice(1), d: o.d }, o.tie ? { tie: true } : {}); });
+          return Object.assign({ p: L2 + ad + o.p.slice(1), d: o.d }, o.tie ? { tie: true } : {}, chordOf(o, key, bacc)); });
       }
       // a stemless ring in the lower voice that makes it longer than the bar is not a whole note (a fingering 0, a smudge)
       if (lower){ let ls0 = lower.reduce((a, o) => a + o.d, 0); while (ls0 > sum + 0.02 && lower.some(o => o.d === 4)){ const i = lower.findIndex(o => o.d === 4); ls0 -= 4; lower.splice(i, 1); } }
@@ -2041,7 +2044,7 @@ function finalizeLine(m, k, L, key, clef, full, n){
       const b = ai ? (({ repeatStart, repeatEnd, ending, ...rest }) => rest)(JSON.parse(JSON.stringify(ai))) : { notes: items.length ? (() => { const ca = {}; return items.map(o => { if (o.p === 'r') return { p: 'r', d: o.d }; const pa = o.acc === 'n' ? '' : o.acc, ad = pa != null ? pa : ca[o.p] != null ? ca[o.p] : KEY_OF(key, o.p[0]); ca[o.p] = ad; return Object.assign({ p: o.p[0] + ad + o.p.slice(1), d: o.d }, o.tie ? { tie: true } : {}); }); })() : [{ p: 'r', d: full }] };   // accidentals as printed
       // the left hand still counts when it adds up to a full bar by itself
       if (!b.bass && pbBass && pbBass[j]){ const it = pbBass[j].slice(); let ls = it.reduce((a, o) => a + o.d, 0); while (j === 0 && ls > full + 0.02 && it.length && it[0].p === 'r'){ ls -= it[0].d; it.shift(); }
-        if (Math.abs(ls - full) < 0.02 && it.some(o => o.p !== 'r')){ const ba = {}; b.bass = it.map(o => { if (o.p === 'r') return { p: 'r', d: o.d }; const pa = o.acc === 'n' ? '' : o.acc, ad = pa != null ? pa : ba[o.p] != null ? ba[o.p] : KEY_OF(key, o.p[0]); ba[o.p] = ad; return { p: o.p[0] + ad + o.p.slice(1), d: o.d }; }); } }
+        if (Math.abs(ls - full) < 0.02 && it.some(o => o.p !== 'r')){ const ba = {}; b.bass = it.map(o => { if (o.p === 'r') return { p: 'r', d: o.d }; const pa = o.acc === 'n' ? '' : o.acc, ad = pa != null ? pa : ba[o.p] != null ? ba[o.p] : KEY_OF(key, o.p[0]); ba[o.p] = ad; return Object.assign({ p: o.p[0] + ad + o.p.slice(1), d: o.d }, chordOf(o, key, ba)); }); } }
       bars.push(b); ok.push(false);
     }
   }
@@ -2345,7 +2348,7 @@ function jsonToMusicXML(r){
   const ev = [];
   for (const n of list){
     let d = Math.round((parseFloat(n.d) || 0) * DIV); if (d <= 0) continue;
-    const ps = n.p === 'r' || n.p == null ? null : (Array.isArray(n.p) ? n.p : [n.p]).map(pitch);
+    const ps = n.p === 'r' || n.p == null ? null : [...(Array.isArray(n.p) ? n.p : [n.p]), ...(Array.isArray(n.ch) ? n.ch : [])].map(pitch).filter(Boolean);
     ev.push({ d, ps, l: n.l ? String(n.l) : '', tie: !!n.tie, n });
   }
   if (first && !ev.some(e => e.ps)) throw new Error('no notes');
@@ -2894,7 +2897,7 @@ async function ckRender(){
   host.innerHTML = '';
   const osmd = new O.OpenSheetMusicDisplay(host, { autoResize: false, backend: 'svg', drawTitle: false, drawSubtitle: false, drawComposer: false, drawLyricist: false, drawCredits: false, drawPartNames: false, drawMeasureNumbers: true, drawMetronomeMarks: false, autoBeam: !ck.doc.querySelector('beam') });
   await osmd.load(new XMLSerializer().serializeToString(ck.doc).replace(/<credit\b[\s\S]*?<\/credit>|<creator\b[^>]*>[\s\S]*?<\/creator>|<creator\b[^>]*\/>/g, ''));
-  osmd.zoom = Math.max(0.55, Math.min(1, host.clientWidth / 900)); osmd.render();
+  osmd.zoom = Math.max(0.55, Math.min(1, host.clientWidth / 900)) * (ckSZ.z || 1); osmd.render();
   const idx = ckIndex(), map = [];
   osmd.GraphicSheet.MeasureList.forEach(row => row.forEach(gm => { if (!gm) return; gm.staffEntries.forEach(se => se.graphicalVoiceEntries.forEach(gve => gve.notes.forEach(gn => {
     const sn = gn.sourceNote; if (!sn) return;
@@ -3047,6 +3050,10 @@ $('ckSave').onclick = () => {
   const sync = (a, b) => a.addEventListener('scroll', () => { if (lead && lead !== a) return; lead = a; clearTimeout(tm); tm = setTimeout(() => lead = null, 150);
     const fy = a.scrollTop / Math.max(1, a.scrollHeight - a.clientHeight); b.scrollTop = fy * (b.scrollHeight - b.clientHeight); }, { passive: true });
   sync($('ckPic'), $('ckScore')); sync($('ckScore'), $('ckPic')); }
+// the app's score can be made bigger too (drawn again larger, so it stays sharp; scroll sideways when it is wider than the pane)
+const ckSZ = { z: 1 };
+const ckSZoom = f => { const sc = $('ckScore'), fy = sc.scrollTop / Math.max(1, sc.scrollHeight - sc.clientHeight); ckSZ.z = Math.max(1, Math.min(3, ckSZ.z * f)); ckRender().then(() => { ckSizeInk(); sc.scrollTop = fy * (sc.scrollHeight - sc.clientHeight); }); };
+$('ckSZin').onclick = () => ckSZoom(1.4); $('ckSZout').onclick = () => ckSZoom(1 / 1.4);
 $('ckZin').onclick = () => { const z = Math.min(4, +getComputedStyle($('ckPic')).getPropertyValue('--z') * 1.4); $('ckPic').style.setProperty('--z', z); };
 $('ckZout').onclick = () => { const z = Math.max(1, +getComputedStyle($('ckPic')).getPropertyValue('--z') / 1.4); $('ckPic').style.setProperty('--z', z); };
 window.__ck = () => ck; window.__ckMarks = () => ckMarks(); window.__song = () => song; window.__imp = { mscxToMusicXML, msczToMusicXML, unzip, mxlText };
