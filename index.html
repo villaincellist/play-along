@@ -673,7 +673,8 @@ async function route(){
   document.title = $('sTitle').textContent;
   syncSpeed(); updVBar(); showMsg('Press Play. The beat counts you in first.');
   $('score').classList.toggle('grand', !!s.grand);
-  if ((s.grand || s.piano) && opt.inst !== 'piano'){ opt.inst = 'piano'; syncInst(); }   // a piano score opens on the piano, both hands
+  const inst = s.custom ? (s.grand || s.piano ? 'piano' : 'xylo') : (s.grand || s.piano ? 'piano' : opt.inst);   // an upload: treble clef only = xylophone, a bass clef = piano (both hands)
+  if (inst !== opt.inst){ opt.inst = inst; syncInst(); }
   requestAnimationFrame(() => { sizeCanvas(); loadScore(s); draw(-99); });
 }
 function syncSpeed(){
@@ -3072,7 +3073,9 @@ function finishSong(e, o){
     tempo, slowTempo: Math.round(tempo * 0.7), level: 'your score', notes, hasLyrics: notes.some(n => n[3]), barX: o.barX || [], noteX: o.noteX || [], acc: o.acc || [] }, o.extra || {});
 }
 async function buildCustom(e){
-  if (e.kind === 'midi') return finishSong(e, parseMidi(Uint8Array.from(atob(e.data), c => c.charCodeAt(0))));
+  if (e.kind === 'midi'){ const o = parseMidi(Uint8Array.from(atob(e.data), c => c.charCodeAt(0))), all = o.notes.map(n => n[2]).concat((o.acc || []).map(a => a[2]));
+    o.extra = Object.assign({}, o.extra, { piano: all.filter(x => x < 60).length >= all.length * 0.2 });   // no clefs in a MIDI file: a part a bass clef would hold (below middle C) means piano
+    return finishSong(e, o); }
   showMsg('Opening the score…'); $('list').hidden = true; $('player').hidden = false;
   const O = await loadOSMD();
   const host = document.createElement('div'); host.style.cssText = 'position:absolute;left:-200000px;top:0;width:1200px;visibility:hidden';
@@ -3090,8 +3093,11 @@ async function buildCustom(e){
     const lowPart = ins => { try { const k = sheet.Staves.indexOf(ins.Staves[0]), ps = []; for (const sm of sheet.SourceMeasures) for (const vc of sm.VerticalSourceStaffEntryContainers){ const ae = vc.StaffEntries[k]; if (ae) for (const ve of ae.VoiceEntries) for (const nt of ve.Notes) if (nt.Pitch && !nt.isRest?.()) ps.push(nt.halfTone + 12); }
       ps.sort((a, b) => a - b); return ps.length > 3 && ps[ps.length >> 1] < 55; } catch(err){ return false; } };
     const bassPart = sheet.Instruments.length === 2 && I1.Staves.length === 1 && clefOf(I1) === 1 && (!/^accompaniment$/i.test((I1.Name || '').trim()) || lowPart(I1));   // ClefType 1 = F clef; a photo's second voice on one staff is not a left hand
-    const PIANO = /piano|klavier|clavier|keyboard|cembalo|harpsichord|organ|orgel|fl[üu]gel|pianoforte|left hand|right hand/i;
     const grand = n0 >= 2 || bassPart, nVis = grand ? (n0 >= 2 ? n0 : 2) : 1;
+    // Ladis's rule: an upload with only treble (G) clefs opens on the xylophone; any bass (F) clef, or two hand staves, opens on the piano
+    const hasF = ins => { try { return ins.Staves.some(st => { const k = sheet.Staves.indexOf(st); return sheet.SourceMeasures.some(sm => (sm.FirstInstructionsStaffEntries[k]?.Instructions || []).some(x => x.ClefType === 1)
+      || sm.VerticalSourceStaffEntryContainers.some(vc => (vc.StaffEntries[k]?.Instructions || []).some(x => x.ClefType === 1))); }); } catch(err){ return false; } };
+    const pianoUp = n0 >= 2 || bassPart || sheet.Instruments.some((ins, i) => (i === 0 || !/^accompaniment$/i.test((ins.Name || '').trim()) || lowPart(ins)) && hasF(ins));   // a photo's second voice on one staff ("Accompaniment") is written with an F clef but is not a bass part
     sheet.Instruments.forEach((ins, i) => { ins.Visible = i === 0 || (i === 1 && bassPart); if (i === 0 && !grand) ins.Staves.forEach((st, k) => { if (k) st.Visible = false; }); });
     // notes of the first staff of the first instrument, in time order
     const notes = [], first = sheet.SourceMeasures[0];
@@ -3179,7 +3185,7 @@ async function buildCustom(e){
     const ts = first.ActiveTimeSignature || { Numerator: 4, Denominator: 4 };
     const tempo = first.TempoInBPM || sheet.DefaultStartTempoInBpm || sheet.userStartTempoInBPM || 100;
     let title = (sheet.TitleString || sheet.Title?.text || '').trim(); if (/^untitled( score)?$/i.test(title)) title = '';
-    return finishSong(e, { notes: pNotes, acc: pAcc, num: ts.Numerator, den: ts.Denominator, tempo, title, barX, noteX: pX, extra: { svg, svgX: X0, svgY: Y0, svgW: W, svgH: H, headOff: 5 * osmd.zoom, playBars, grand, piano: grand || sheet.Instruments.some(ins => PIANO.test(ins.Name || '')) || PIANO.test(sheet.TitleString || '') } });
+    return finishSong(e, { notes: pNotes, acc: pAcc, num: ts.Numerator, den: ts.Denominator, tempo, title, barX, noteX: pX, extra: { svg, svgX: X0, svgY: Y0, svgW: W, svgH: H, headOff: 5 * osmd.zoom, playBars, grand, piano: pianoUp } });
   } finally { host.remove(); }
 }
 function parseMidi(u){
