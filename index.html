@@ -160,10 +160,10 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--G);outline-offset:2
   </div>
   <div class="open">
     <button class="btn" id="openBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>Open a score</button>
-    <small>Open a picture of a printed score, take a photo of one with the camera, or open a MusicXML or MIDI file. The xylophone or piano plays exactly its notes. Opened scores stay on this device under "My scores". Tap the share arrow next to one to send it to your students: their phone, tablet or laptop gets the same song.</small>
+    <small>Open a picture of a printed score, take a photo of one with the camera, or open a MusicXML or MIDI file. The xylophone or piano plays exactly its notes. Opened scores stay under "My scores"; to have them on your other devices too, tap "Send all to my other devices". Tap the share arrow next to one to send it to your students: their phone, tablet or laptop gets the same song.</small>
     <div class="mine" id="mine"></div>
   </div>
-  <input type="file" id="file" accept=".musicxml,.xml,.mxl,.mid,.midi,.kar,.mscz,.mscx,.gp,.gp3,.gp4,.gp5,.gpx,.gtp,.ptb,.abc,.mei,.txt,.pdf,application/pdf,application/vnd.recordare.musicxml+xml,audio/midi" hidden>
+  <input type="file" id="file" accept=".musicxml,.xml,.mxl,.json,application/json,.mid,.midi,.kar,.mscz,.mscx,.gp,.gp3,.gp4,.gp5,.gpx,.gtp,.ptb,.abc,.mei,.txt,.pdf,application/pdf,application/vnd.recordare.musicxml+xml,audio/midi" hidden>
   <input type="file" id="pic" accept="image/*,application/pdf,.pdf" hidden>
   <input type="file" id="cam" accept="image/*" capture="environment" hidden>
   <input type="file" id="vfile" accept="audio/*,video/*,.m4a,.mp3,.wav,.aac,.caf,.qta,.ogg,.webm,.mov,.mp4" hidden>
@@ -673,7 +673,7 @@ async function route(){
   document.title = $('sTitle').textContent;
   syncSpeed(); updVBar(); showMsg('Press Play. The beat counts you in first.');
   $('score').classList.toggle('grand', !!s.grand);
-  if (s.grand && opt.inst !== 'piano'){ opt.inst = 'piano'; syncInst(); }   // a piano score opens on the piano, both hands
+  if ((s.grand || s.piano) && opt.inst !== 'piano'){ opt.inst = 'piano'; syncInst(); }   // a piano score opens on the piano, both hands
   requestAnimationFrame(() => { sizeCanvas(); loadScore(s); draw(-99); });
 }
 function syncSpeed(){
@@ -731,9 +731,10 @@ function alertBox(t){ $('levels').insertAdjacentHTML('beforebegin', ''); showMsg
 function myList(){ return store.get('my', []); }
 function renderMine(){
   const L = myList();
-  $('mine').innerHTML = L.length ? '<h2 style="font-size:20px;flex-basis:100%;margin-top:8px">My scores</h2>' + L.map(e => `<span style="display:inline-flex;align-items:center;gap:4px"><button class="tile on" data-my="${esc(e.id)}"><b style="background:${COL.G};color:#23233a">♪</b><span>${esc(e.title)}</span></button><button class="del" data-share="${esc(e.id)}" aria-label="Share ${esc(e.title)}" title="Share with students">${SHARE_IC}</button><button class="del" data-del="${esc(e.id)}" aria-label="Remove ${esc(e.title)}">×</button></span>`).join('') : '';
+  $('mine').innerHTML = L.length ? '<h2 style="font-size:20px;flex-basis:100%;margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:10px">My scores <button class="btn" data-sync style="font-size:15px">' + SHARE_IC + ' Send all to my other devices</button></h2>' + L.map(e => `<span style="display:inline-flex;align-items:center;gap:4px"><button class="tile on" data-my="${esc(e.id)}"><b style="background:${COL.G};color:#23233a">♪</b><span>${esc(e.title)}</span></button><button class="del" data-share="${esc(e.id)}" aria-label="Share ${esc(e.title)}" title="Share with students">${SHARE_IC}</button><button class="del" data-del="${esc(e.id)}" aria-label="Remove ${esc(e.title)}">×</button></span>`).join('') : '';
 }
 $('mine').addEventListener('click', e => {
+  if (e.target.closest('[data-sync]')) return sendAllScores();
   const sh = e.target.closest('[data-share]'); if (sh){ const en = myList().find(x => x.id === sh.dataset.share); if (en) shareScore(en); return; }
   const d = e.target.closest('[data-del]'); if (d){ store.set('my', myList().filter(x => x.id !== d.dataset.del)); renderMine(); return; }
   const t = e.target.closest('[data-my]'); if (t) location.hash = 'my-' + t.dataset.my;
@@ -766,6 +767,34 @@ async function shareScore(e){
     <div class="row"><button class="btn" data-v="copy">Copy link</button><button class="btn" data-v="x">Done</button></div>`;
   $('om').hidden = false; const ta = $('omS').querySelector('textarea'); ta.focus(); ta.select();
   $('omS').querySelector('[data-v=copy]').onclick = async () => { ta.select(); try { await navigator.clipboard.writeText(url); } catch(err){ try { document.execCommand('copy'); } catch(e2){} } $('omS').querySelector('[data-v=copy]').textContent = 'Copied'; };
+}
+/* ---- Move every score (with its photo for Check notes) to another device: one file, sent by AirDrop, mail, WhatsApp or a cloud drive ---- */
+async function blobB64(b){ return b64(new Uint8Array(await b.arrayBuffer())); }
+async function sendAllScores(){
+  const L = myList(), out = [];
+  for (const e of L){ const o = Object.assign({}, e); try { const pic = await vdb.get('pic-' + e.id); if (pic && pic.size < 4e6){ o._pic = await blobB64(pic); o._picType = pic.type || 'image/png'; } } catch(err){} out.push(o); }
+  const day = new Date().toISOString().slice(0, 10), name = `my-scores-${day}.playalong.json`;
+  const file = new File([JSON.stringify({ app: 'play-along', v: 1, made: Date.now(), scores: out })], name, { type: 'application/json' });
+  const how = 'On the other device open the play-along page, tap <b>Open score</b>, then <b>Open a music file</b>, and choose this file. All your scores appear there under My scores, with their photos for Check notes.';
+  if (navigator.canShare && navigator.canShare({ files: [file] })){
+    try { await navigator.share({ files: [file], title: 'My scores', text: 'My play-along scores' }); alertBox('Sent. On the other device: Open score, Open a music file, choose the file.'); return; } catch(err){ if (err && err.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  $('omS').innerHTML = `<h2 id="omT">Your scores are saved in one file</h2><p>The file <b>${esc(name)}</b> is in your Downloads. Send it to your other device (by mail, WhatsApp, AirDrop, OneDrive or Google Drive).</p><p>${how}</p><div class="row"><button class="btn" data-o="x">Done</button></div>`;
+  $('om').hidden = false;
+}
+async function importAllScores(txt){
+  const o = JSON.parse(txt); if (!o || o.app !== 'play-along' || !Array.isArray(o.scores)) return false;
+  let L = myList(), n = 0;
+  for (const e of o.scores){ if (!e || !e.id || !e.data) continue;
+    if (e._pic){ try { await vdb.set('pic-' + e.id, new Blob([Uint8Array.from(atob(e._pic), c => c.charCodeAt(0))], { type: e._picType || 'image/png' })); } catch(err){} }
+    const c = Object.assign({}, e); delete c._pic; delete c._picType;
+    L = L.filter(x => x.id !== c.id); L.push(c); n++; }
+  // newest first, as on the device that sent them, then the ones only this device had
+  const order = o.scores.map(x => x && x.id); L.sort((a, b) => { const ia = order.indexOf(a.id), ib = order.indexOf(b.id); return (ia < 0 ? 1e6 : ia) - (ib < 0 ? 1e6 : ib); });
+  store.set('my', L.slice(0, 40));
+  if (myList().length < Math.min(L.length, 40)) for (const e of L) if (!myList().some(x => x.id === e.id)) tempScores[e.id] = e;   // too big for this browser's storage: kept for this visit
+  location.hash = ''; renderMine(); alertBox(`${n} score${n === 1 ? '' : 's'} added to My scores.`); return true;
 }
 async function importShared(t){
   let e = null;
@@ -1142,9 +1171,13 @@ function measureStaves(bmp){
   const a = measureStaves1(bmp, false); let b = null;
   try { b = measureStaves1(bmp, true); } catch(e){}
   const cnt = r => r ? r.systems.reduce((x, sy) => x + sy.staves.length, 0) : 0;
+  if (!cnt(a) && !cnt(b) && bmp.width < 1600){   // nothing found in a small picture: look for faint grey staff lines
+    let c = null; try { c = measureStaves1(bmp, true, true); } catch(e){}
+    if (cnt(c) && c.systems.every(sy => sy.staves.every(st => st.s < 0.03 * c.W))) return c;
+  }
   return cnt(b) > cnt(a) ? b : a;
 }
-function measureStaves1(bmp, loose){
+function measureStaves1(bmp, loose, faint){
   // Work on a copy at most 2000 px wide; find the 5-line staves, group them into systems, count the barlines.
   const sc = Math.min(2.5, 2000 / bmp.width), W = Math.round(bmp.width * sc), H = Math.round(bmp.height * sc);
   const c = document.createElement('canvas'); c.width = W; c.height = H;
@@ -1174,9 +1207,13 @@ function measureStaves1(bmp, loose){
   for (let i = 0; i < W * H; i++) dark[i] = Lm[i] < thr ? 1 : 0;
   // rows that are mostly dark over a long run = staff lines
   const rowRun = new Float32Array(H);
-  for (let y = 0; y < H; y++){ let best = 0, run = 0, gap = 0; for (let x = 0; x < W; x++){ if (dark[y*W+x]){ run++; gap = 0; } else if (++gap > 3){ if (run > best) best = run; run = 0; gap = 0; } } rowRun[y] = Math.max(best, run) / W; }
+  // a small picture (a screenshot, a page on a laptop screen) draws its thin staff lines grey and split over two pixel rows:
+  // add the ink of the row one picture-pixel below, so such a line counts as a line
+  // (a whole row of light grey is still a staff line: nothing else in music runs across the page)
+  const stp = faint ? Math.max(1, Math.round(sc)) : 0, lthr = Math.max(thr, 225), darkAt = stp ? (y, x) => Lm[y*W+x] < lthr || (y + stp < H && Lm[y*W+x] + Lm[(y+stp)*W+x] - 255 < lthr) : (y, x) => dark[y*W+x];
+  for (let y = 0; y < H; y++){ let best = 0, run = 0, gap = 0; for (let x = 0; x < W; x++){ if (darkAt(y, x)){ run++; gap = 0; } else if (++gap > 3){ if (run > best) best = run; run = 0; gap = 0; } } rowRun[y] = Math.max(best, run) / W; }
   const lines = []; for (let y = 0; y < H; y++){ if (rowRun[y] > 0.3){ const last = lines[lines.length - 1]; if (last && y - last.y1 <= 2){ last.y1 = y; } else lines.push({ y0: y, y1: y }); } }
-  const ys = lines.map(l => (l.y0 + l.y1) / 2);
+  const ys = lines.map(l => stp && l.y1 - l.y0 >= stp ? (l.y0 + l.y1 + stp) / 2 : (l.y0 + l.y1) / 2);
   const staves = [];
   for (let i = 0; i + 4 < ys.length; ){
     const d = [1, 2, 3, 4].map(k => ys[i+k] - ys[i+k-1]), s = d.reduce((a, b) => a + b) / 4;
@@ -2506,6 +2543,7 @@ async function openLink(t){
 }
 async function openFile(f){
   if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) return photoChosen(f);
+  if (/\.json$/i.test(f.name)){ try { if (await importAllScores(await f.text())) return; } catch(err){ console.warn(err); } return alertBox('This file is not a play-along scores file.'); }
   if (/\.(abc|mei|txt)$/i.test(f.name)){
     const t = await f.text(), kind = /\.mei$/i.test(f.name) || /<mei[\s>]/.test(t) ? 'mei' : 'abc';
     if (kind === 'abc' && !looksAbc(t)) return alertBox('This text file holds no ABC music (it needs an X: line and a K: line).');
@@ -2783,7 +2821,11 @@ async function buildCustom(e){
     // a piano score (two staves, or a melody part plus one bass-clef part) shows both hands; otherwise only the melody staff
     const I0 = sheet.Instruments[0], n0 = I0.Staves.length, I1 = sheet.Instruments[1];
     const clefOf = ins => { try { return sheet.SourceMeasures[0].FirstInstructionsStaffEntries[sheet.Staves.indexOf(ins.Staves[0])]?.Instructions.find(x => x.ClefType !== undefined)?.ClefType; } catch(err){ return undefined; } };
-    const bassPart = sheet.Instruments.length === 2 && I1.Staves.length === 1 && clefOf(I1) === 1 && !/^accompaniment$/i.test((I1.Name || '').trim());   // ClefType 1 = F clef; a photo's second voice on one staff is not a left hand
+    // a low second part is a left hand even when the page did not show the two staves joined (a small screenshot)
+    const lowPart = ins => { try { const k = sheet.Staves.indexOf(ins.Staves[0]), ps = []; for (const sm of sheet.SourceMeasures) for (const vc of sm.VerticalSourceStaffEntryContainers){ const ae = vc.StaffEntries[k]; if (ae) for (const ve of ae.VoiceEntries) for (const nt of ve.Notes) if (nt.Pitch && !nt.isRest?.()) ps.push(nt.halfTone + 12); }
+      ps.sort((a, b) => a - b); return ps.length > 3 && ps[ps.length >> 1] < 55; } catch(err){ return false; } };
+    const bassPart = sheet.Instruments.length === 2 && I1.Staves.length === 1 && clefOf(I1) === 1 && (!/^accompaniment$/i.test((I1.Name || '').trim()) || lowPart(I1));   // ClefType 1 = F clef; a photo's second voice on one staff is not a left hand
+    const PIANO = /piano|klavier|clavier|keyboard|cembalo|harpsichord|organ|orgel|fl[üu]gel|pianoforte|left hand|right hand/i;
     const grand = n0 >= 2 || bassPart, nVis = grand ? (n0 >= 2 ? n0 : 2) : 1;
     sheet.Instruments.forEach((ins, i) => { ins.Visible = i === 0 || (i === 1 && bassPart); if (i === 0 && !grand) ins.Staves.forEach((st, k) => { if (k) st.Visible = false; }); });
     // notes of the first staff of the first instrument, in time order
@@ -2872,7 +2914,7 @@ async function buildCustom(e){
     const ts = first.ActiveTimeSignature || { Numerator: 4, Denominator: 4 };
     const tempo = first.TempoInBPM || sheet.DefaultStartTempoInBpm || sheet.userStartTempoInBPM || 100;
     let title = (sheet.TitleString || sheet.Title?.text || '').trim(); if (/^untitled( score)?$/i.test(title)) title = '';
-    return finishSong(e, { notes: pNotes, acc: pAcc, num: ts.Numerator, den: ts.Denominator, tempo, title, barX, noteX: pX, extra: { svg, svgX: X0, svgY: Y0, svgW: W, svgH: H, headOff: 5 * osmd.zoom, playBars, grand } });
+    return finishSong(e, { notes: pNotes, acc: pAcc, num: ts.Numerator, den: ts.Denominator, tempo, title, barX, noteX: pX, extra: { svg, svgX: X0, svgY: Y0, svgW: W, svgH: H, headOff: 5 * osmd.zoom, playBars, grand, piano: grand || sheet.Instruments.some(ins => PIANO.test(ins.Name || '')) || PIANO.test(sheet.TitleString || '') } });
   } finally { host.remove(); }
 }
 function parseMidi(u){
