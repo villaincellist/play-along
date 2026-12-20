@@ -773,8 +773,9 @@ async function blobB64(b){ return b64(new Uint8Array(await b.arrayBuffer())); }
 async function sendAllScores(){
   const L = myList(), out = [];
   for (const e of L){ const o = Object.assign({}, e); try { const pic = await vdb.get('pic-' + e.id); if (pic && pic.size < 4e6){ o._pic = await blobB64(pic); o._picType = pic.type || 'image/png'; } } catch(err){} out.push(o); }
+  const okd = {}; for (const h of store.get('okix', [])){ const v = await vdb.get('ok-' + h).catch(() => null); if (v) okd[h] = v; }
   const day = new Date().toISOString().slice(0, 10), name = `my-scores-${day}.playalong.json`;
-  const file = new File([JSON.stringify({ app: 'play-along', v: 1, made: Date.now(), scores: out })], name, { type: 'application/json' });
+  const file = new File([JSON.stringify({ app: 'play-along', v: 1, made: Date.now(), scores: out, confirmed: okd })], name, { type: 'application/json' });
   const how = 'On the other device open the play-along page, tap <b>Open score</b>, then <b>Open a music file</b>, and choose this file. All your scores appear there under My scores, with their photos for Check notes.';
   if (navigator.canShare && navigator.canShare({ files: [file] })){
     try { await navigator.share({ files: [file], title: 'My scores', text: 'My play-along scores' }); alertBox('Sent. On the other device: Open score, Open a music file, choose the file.'); return; } catch(err){ if (err && err.name === 'AbortError') return; }
@@ -786,9 +787,11 @@ async function sendAllScores(){
 async function importAllScores(txt){
   const o = JSON.parse(txt); if (!o || o.app !== 'play-along' || !Array.isArray(o.scores)) return false;
   let L = myList(), n = 0;
+  if (o.confirmed && typeof o.confirmed === 'object') for (const [h, v] of Object.entries(o.confirmed)) if (v && v.data) await keepConfirmed({ pic: h, title: v.title, kind: v.kind, data: v.data });
   for (const e of o.scores){ if (!e || !e.id || !e.data) continue;
     if (e._pic){ try { await vdb.set('pic-' + e.id, new Blob([Uint8Array.from(atob(e._pic), c => c.charCodeAt(0))], { type: e._picType || 'image/png' })); } catch(err){} }
     const c = Object.assign({}, e); delete c._pic; delete c._picType;
+    if (c.checked && c.pic) await keepConfirmed(c);
     L = L.filter(x => x.id !== c.id); L.push(c); n++; }
   // newest first, as on the device that sent them, then the ones only this device had
   const order = o.scores.map(x => x && x.id); L.sort((a, b) => { const ia = order.indexOf(a.id), ib = order.indexOf(b.id); return (ia < 0 ? 1e6 : ia) - (ib < 0 ? 1e6 : ib); });
@@ -1643,8 +1646,17 @@ function findHeads(m, st){
   const flatBowl = h => { for (let ox = -Math.round(s * 0.3); ox <= s * 0.8; ox++){ const x = h.x - ox; let up = 0; for (let k = 0; k < s * 2; k++){ if (D(x, h.y - k)) up = k; else if (k - up > 2) break; } let dn = 0; for (let k = 0; k < s * 2; k++){ if (D(x, h.y + k)) dn = k; else if (k - dn > 2) break; } if (up >= s * 1.3 && dn <= s * 0.6) return true; } return false; };
   // a line running straight through the middle of a "head", far above and below it, is a flat's or a stem's stroke: not a note
   const midStem = h => { for (let x = Math.round(h.x - s * 0.25); x <= h.x + s * 0.25; x++){ let up = 0, dn = 0; while (up < s * 1.5 && D(x, h.y - up)) up++; while (dn < s * 1.5 && D(x, h.y + dn)) dn++; if (up >= s * 0.65 && dn >= s * 0.65 && up + dn >= s * 2) return true; } return false; };
+  // (in a tight run of quick notes, neighbours' heads and beams crowd a ledger line: one or two ledger lines away from the staff,
+  // a filled head with notes on the staff close on both sides is part of the run)
+  const inStaff = o => o.y > st.top - s * 3.3 && o.y < st.bot + s * 3.3 && !o.hollow;
+  const near = (h, dir) => A.some(o => o !== h && inStaff(o) && Math.abs(o.y - h.y) < s * 3 && dir * (o.x - h.x) > s * 0.8 && dir * (o.x - h.x) < s * 2.9);
+  // (a head nearer to another staff belongs to that staff's run, not this one's)
+  const gapTo = (q, y) => y < q.top ? q.top - y : y > q.bot ? y - q.bot : 0;
+  const nearerOther = h => (m.systems || []).some(sy => (sy.staves || []).some(q => q !== st && gapTo(q, h.y) < gapTo(st, h.y) && Math.abs(q.xl - st.xl) < W / 2));
+  const inRun = h => !h.hollow && (h.y < st.top ? st.top - h.y : h.y - st.bot) <= s * 3.3 && !nearerOther(h)
+    && (near(h, -1) && near(h, 1) || (near(h, -1) || near(h, 1)) && headBeats(m, st, h) != null);
   return A.filter(h => {
-    const why = (h.y < st.top - s * 0.8 || h.y > st.bot + s * 0.8) && !ledgers(h) ? 'ledger' : h.hollow && beamGap(h) ? 'beamgap' : h.hollow && flatBowl(h) ? 'flat' : h.hollow && midStem(h) ? 'midstem' : h.hollow && (st.barlines || []).some(bl => Math.min(Math.abs(bl.x - h.x), Math.abs((bl.xr || bl.x) - h.x)) < s * 0.8) ? 'barline' : '';
+    const why = (h.y < st.top - s * 0.8 || h.y > st.bot + s * 0.8) && !ledgers(h) && !inRun(h) ? 'ledger' : h.hollow && beamGap(h) ? 'beamgap' : h.hollow && flatBowl(h) ? 'flat' : h.hollow && midStem(h) ? 'midstem' : h.hollow && (st.barlines || []).some(bl => Math.min(Math.abs(bl.x - h.x), Math.abs((bl.xr || bl.x) - h.x)) < s * 0.8) ? 'barline' : '';
     if (why){ if (window.__dbgHeads) window.__dbgHeads.push([h.x | 0, h.y | 0, why]); return false; }
     // the two openings of a sharp, one above the other, just left of a filled head
     if (h.hollow && A.some(o => o !== h && o.hollow && Math.abs(o.x - h.x) < s * 0.4 && Math.abs(o.y - h.y) > s * 0.7 && Math.abs(o.y - h.y) < s * 1.6 &&
@@ -1971,7 +1983,7 @@ function pageBars(m, k, clef, si){
   const heads0 = findHeads(m, st).filter(h => !inClef(h.x));
   heads0.forEach(h => { h.d = headBeats(m, st, h); });
   // the loop of a flag on a stem looks like a hollow head: drop hollow heads along the stem of a flagged note at the same place
-  const heads = heads0.filter(h => !(h.hollow && heads0.some(f => !f.hollow && f.d != null && f.d < 1 && Math.abs(f.x - h.x) < s * 0.6 && (f.down ? h.y > f.y + s * 0.6 && h.y - f.y < s * 3.6 : h.y < f.y - s * 0.6 && f.y - h.y < s * 3.6))))
+  const heads = heads0.filter(h => !(h.hollow && heads0.some(f => !f.hollow && f.d != null && f.d < 1 && Math.abs(f.x - h.x) < s * 0.6 && (f.down ? h.y > f.y + s * 0.6 && (h.y - f.y < s * 3.6 || f.tipY != null && h.y < f.tipY) : h.y < f.y - s * 0.6 && (f.y - h.y < s * 3.6 || f.tipY != null && h.y > f.tipY)))))
     // the white gap between two beams, at the tip of a beamed note's stem, is not a hollow head either
     .filter(h => !(h.hollow && heads0.some(f => f !== h && !f.hollow && f.d != null && f.d < 1 && f.tipY != null && Math.abs(h.y - f.tipY) < s * 1.0 && Math.abs(h.x - f.stemX) < s * 3.0)));
   return st.barlines.map((bl, j) => {
@@ -1984,9 +1996,10 @@ function pageBars(m, k, clef, si){
     // the stem has no stem of its own; the stem's length then comes from the shortest reading, and a dot seen beside the inner head
     // is the outer head's rim)
     const inBar = heads.filter(h => h.x > xaH && h.x < xb);
-    const second = (p, q) => p !== q && Math.abs(p.x - q.x) >= s * 0.7 && Math.abs(p.x - q.x) < s * 1.4 && Math.abs(p.y - q.y) < s * 0.75 && !p.hollow && !q.hollow;
+    const second = (p, q) => p !== q && Math.abs(p.x - q.x) >= s * 0.7 && Math.abs(p.x - q.x) < s * 1.4 && Math.abs(p.y - q.y) < s * 0.75 && !p.hollow && !q.hollow
+      && (p.d == null || q.d == null || p.stemX != null && q.stemX != null && Math.abs(p.stemX - q.stemX) < s * 0.35);   // (one stem for both: neighbours in a run of quick notes each have their own)
     for (const h of inBar){ const o = inBar.find(q => second(h, q) && q.d != null); if (!o) continue;
-      if (h.d == null){ h.d = o.d; h.down = o.down; }
+      if (h.d == null){ h.d = o.d; h.down = o.down; h.stemX = o.stemX; }
       for (const q of [h, o]) if ([0.375, 0.75, 1.5, 3].includes(q.d)) q.d = q.d * 2 / 3;
     }
     const grp = []; for (const hd of inBar.filter(h => h.d != null)){ const g = [...grp].reverse().find(q => !!q.down === !!hd.down && [q, ...(q.ch || [])].some(c => Math.abs(hd.x - c.x) < s * 0.7 || second(hd, c))); if (g){
@@ -2053,7 +2066,7 @@ function pageAcc(m, st, h, heads, xa){
     }
     // a stroke must pass beside the head, and must not be another note's stem (it would end at that note's head)
     if (best && best.b - best.a + 1 >= s * 1.3 && best.a < h.y && best.b > h.y - s * 0.3 &&
-        !others.some(o => Math.abs(o.x - x) < s * 1.0 && (Math.abs(o.y - best.a) < s * 0.7 || Math.abs(o.y - best.b) < s * 0.7))) cols.push({ x, a: best.a, b: best.b });
+        !others.some(o => (o.stemX != null && o.d != null && Math.abs(o.stemX - x) < s * 0.3 || Math.abs(o.x - x) < s * (o.stemX != null && o.d != null ? 0.8 : 1.0)) && (Math.abs(o.y - best.a) < s * 0.7 || Math.abs(o.y - best.b) < s * 0.7))) cols.push({ x, a: best.a, b: best.b });
   }
   const strokes = []; for (const c of cols){ const g = strokes[strokes.length - 1]; if (g && c.x - g.x1 <= 1){ g.x1 = c.x; g.a = Math.min(g.a, c.a); g.b = Math.max(g.b, c.b); g.n++; } else strokes.push({ x0: c.x, x1: c.x, a: c.a, b: c.b, n: 1 }); }
   const ok = strokes.filter(g => g.n <= s * 0.35);                  // upright strokes are thin
@@ -2085,6 +2098,13 @@ function pageAcc(m, st, h, heads, xa){
   // one stroke ending about the head with a round belly to its right: a flat
   const g = gapOk ? L : R; if (g.x1 < h.x - s * 2.15) return null;
   if (!(g.b > h.y - s * 0.1 && g.b < h.y + s * 1.5 && g.a < h.y - s * 1.0)) return null;   // (hand-written style flats reach lower)
+  // (in a small picture a natural's open middle fills in and it looks like one dark mass, like a flat: but a natural's right
+  // stroke runs on well below its left one, while a flat's belly ends where its stem ends)
+  { const lr = y => [0, 1, 2, 3, 4].some(i => Math.abs(y - (st.top + i * s)) <= Math.max(1.5, s * 0.12));
+    const ext = x => { let a = null, b = null; for (let y = y0; y <= y1; y++){ if (!D(x, y)) continue; if (lr(y) && !(D(x, y - 2) && D(x, y + 2))) continue; if (a == null) a = y; b = y; } return a == null ? null : { a, b }; };
+    const xr = Math.min(x1, Math.round(g.x1 + s * 0.9)); let lastX = null; for (let x = xr; x > g.x1; x--) if (ext(x)){ lastX = x; break; }
+    const Lc = ext(g.x0), Rc = lastX != null ? ext(lastX) : null;
+    if (Lc && Rc && lastX - g.x0 >= s * 0.45 && Rc.b > Lc.b + s * 0.45 && Lc.a < Rc.a - s * 0.45 && Rc.b > h.y + s * 0.6) return 'n'; }
   let belly = 0, hole = 0;
   for (let y = Math.round(h.y - s * 0.25); y <= g.b - 1; y++){ let inside = false, crossings = 0, prev = true; for (let x = g.x1 + 1; x <= Math.min(x1, g.x1 + s * 0.9); x++){ const d = D(x, y); if (d && !prev) crossings++; if (!d && prev) inside = true; prev = d; } if (crossings >= 1) belly++; if (inside) hole++; }
   const onLine = y => { for (let i = -6; i <= 10; i++) if (Math.abs(y - (st.top + i * s)) <= Math.max(1.5, s * 0.12)) return true; return false; };   // staff and ledger lines are not part of the sign
@@ -2247,8 +2267,26 @@ function finalizeLine(m, k, L, key, clef, full, n){
     const ai = aiBars.length === nb ? aiBars[j] : null, aiNotes = ai ? barNotes(ai).filter(x => x && x.p && x.p !== 'r') : [];
     // a whole rest alone in a bar is a whole bar's rest, whatever the time signature
     const barRest = it => it.length && it.every(o => o.p === 'r') && it.filter(o => o.d === 4).length === 1 ? [{ p: 'r', d: full, x: it.find(o => o.d === 4).x }] : it;
+    // a bar that does not add up, in a run of equal notes (a small or soft picture): a dot that is really the next head, or a beam
+    // missed at the end of a group, makes one note longer than its neighbours. Give back the fewest such notes their plain value
+    // (the common value of the bar, or the value without the dot), only when exactly one smallest choice makes the bar add up.
+    const mend = it => {
+      const su = it.reduce((a, o) => a + o.d, 0); if (fits(su, j)) return it;
+      const ns = it.filter(o => o.p !== 'r'); if (ns.length < 4) return it;
+      const cnt = {}; ns.forEach(o => cnt[o.d] = (cnt[o.d] || 0) + 1); const md = +Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
+      if (cnt[md] < ns.length * 0.6) return it;
+      const cand = []; it.forEach((o, i) => { if (o.p === 'r' || o.d === md || o.h && o.h.hollow || o.d >= 2) return; const opts = new Set([md]); if ([0.375, 0.75, 1.5, 3].includes(o.d)) opts.add(o.d * 2 / 3); opts.forEach(v => cand.push({ i, v })); });
+      if (!cand.length || cand.length > 24) return it;
+      let best = null, nBest = 0;
+      const tryK = (k2, from, pick, used) => { if (pick.length === k2){ const s2 = su + pick.reduce((a, c) => a + c.v - it[c.i].d, 0); if (Math.abs(s2 - full) < 0.02){ nBest++; best = pick.slice(); } return; }
+        for (let q = from; q < cand.length; q++){ if (used.has(cand[q].i)) continue; used.add(cand[q].i); pick.push(cand[q]); tryK(k2, q + 1, pick, used); pick.pop(); used.delete(cand[q].i); } };
+      for (let k2 = 1; k2 <= Math.min(4, cand.length) && !nBest; k2++) tryK(k2, 0, [], new Set());
+      if (nBest !== 1) return it;
+      const out2 = it.map(o => Object.assign({}, o)); best.forEach(c => { out2[c.i].d = c.v; out2[c.i].mended = true; });
+      console.info('photo reading: line', k + 1, 'bar', j + 1, 'evened out', best.length, 'note length(s)');
+      return out2; };
     let items = barRest(pb[j].slice()), sum = items.reduce((a, o) => a + o.d, 0);
-    if (pbBass && pbBass[j]) pbBass[j] = barRest(pbBass[j]);
+    if (pbBass && pbBass[j]) pbBass[j] = mend(barRest(pbBass[j]));
     // a key or time signature can pass for a rest at the start of a line
     while (j === 0 && sum > full + 0.02 && items.length && items[0].p === 'r'){ sum -= items[0].d; items.shift(); }
     // two voices on one staff: stems up are the tune, stems down the lower voice
@@ -2258,6 +2296,7 @@ function finalizeLine(m, k, L, key, clef, full, n){
       const su = up.reduce((a, o) => a + o.d, 0);
       if (fits(su, j)){ items = up; sum = su; lower = dn; }
     }
+    if (!fits(sum, j) && !(items.some(o => o.p !== 'r' && o.down) && items.some(o => o.p !== 'r' && !o.down) && sum > full + 0.02)){ items = mend(items); sum = items.reduce((a, o) => a + o.d, 0); }
     const notes = items.filter(o => o.p !== 'r');
     // a bar the teacher marked as wrong: take the reader's fresh look when it adds up, but a sharp, flat or natural
     // only where the page shows a sign on that letter in this bar (never one that is not printed)
@@ -2544,8 +2583,17 @@ function fromBars(r){
   }
   return r;
 }
+/* ---- A reading the teacher confirmed is kept for that picture: the same picture opens with it again (also on another device,
+   after "Send all to my other devices"), instead of being read again ---- */
+async function picHash(f){ try { const d = await crypto.subtle.digest('SHA-256', await f.arrayBuffer()); return [...new Uint8Array(d)].slice(0, 16).map(b => b.toString(16).padStart(2, '0')).join(''); } catch(e){ return null; } }
+async function keepConfirmed(e){ if (!e || !e.pic || !e.data) return; try { await vdb.set('ok-' + e.pic, { title: e.title, kind: e.kind, data: e.data, at: Date.now() }); const ix = store.get('okix', []).filter(h => h !== e.pic); ix.unshift(e.pic); store.set('okix', ix.slice(0, 200)); } catch(err){} }
 async function photoChosen(f){
   if (!f) return;
+  const pich = await picHash(f);
+  if (pich){ const ok = await vdb.get('ok-' + pich).catch(() => null);
+    if (ok && ok.data){ const id = Date.now().toString(36); await vdb.set('pic-' + id, f).catch(() => {});
+      saveEntry({ id, title: ok.title || 'Photo score', kind: ok.kind || 'xml', data: ok.data, fromPhoto: true, checked: true, pic: pich });
+      setTimeout(() => alertBox('This is the reading you confirmed for this picture before.'), 900); return; } }
   const isPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
   let url = isPdf ? '' : URL.createObjectURL(f), phase = 'Reading the notes…';
   const t0 = Date.now();
@@ -2573,7 +2621,7 @@ async function photoChosen(f){
         clearInterval(tick); photoCtl = null; $('om').hidden = true;
         const id = Date.now().toString(36), doubt = (r.bars || []).filter(b => b && b.status === 'doubtful').map(b => ({ staff: b.staff, bar: b.bar, number: b.number, reasons: b.reasons || [] }));
         await vdb.set('pic-' + id, pic).catch(() => {});
-        saveEntry({ id, title: baseTitle || 'Photo score ' + new Date().toLocaleDateString(), kind: 'xml', data: r.musicxml, fromPhoto: true, by: 'reader', doubt, summary: r.summary || null, warn: r.warn || [] });
+        saveEntry({ id, title: baseTitle || 'Photo score ' + new Date().toLocaleDateString(), kind: 'xml', data: r.musicxml, fromPhoto: true, pic: pich, by: 'reader', doubt, summary: r.summary || null, warn: r.warn || [] });
         setTimeout(() => openCheck(id), 600);
         return;
       }
@@ -2591,7 +2639,7 @@ async function photoChosen(f){
         clearInterval(tick); photoCtl = null; $('om').hidden = true;
         const id = Date.now().toString(36);
         await vdb.set('pic-' + id, pic).catch(() => {});
-        saveEntry({ id, title: baseTitle || 'Photo score ' + new Date().toLocaleDateString(), kind: 'mxl', data: b64(mxl), fromPhoto: true, by: 'scanner' });
+        saveEntry({ id, title: baseTitle || 'Photo score ' + new Date().toLocaleDateString(), kind: 'mxl', data: b64(mxl), fromPhoto: true, pic: pich, by: 'scanner' });
         setTimeout(() => openCheck(id), 600);
         return;
       }
@@ -2617,7 +2665,7 @@ async function photoChosen(f){
     const title = String(r.title || '').trim() || baseTitle || 'Photo score ' + new Date().toLocaleDateString();
     const id = Date.now().toString(36);
     await vdb.set('pic-' + id, pic).catch(() => {});
-    saveEntry({ id, title, kind: 'xml', data: xml, fromPhoto: true });
+    saveEntry({ id, title, kind: 'xml', data: xml, fromPhoto: true, pic: pich });
     setTimeout(() => openCheck(id), 600);
   } catch (e) {
     clearInterval(tick); photoCtl = null;
@@ -3181,6 +3229,8 @@ async function openCheck(id){
   const dl = (e.doubt || []).filter(b => !b.ok).length;
   $('ckNote').textContent = (e.by === 'reader' && e.warn && e.warn.length ? e.warn.join(' ') + ' ' : '') + (e.by === 'reader' ? (dl ? 'The score reader is not sure of ' + dl + ' bar' + (dl > 1 ? 's' : '') + ', marked red. Tap a red bar, compare it with your photo, then confirm it or fix its notes.' : 'The score reader agreed on every bar. Still compare with your photo; tap a note to fix it.') + ' (Uses homr, https://github.com/liebharc/homr)' : ms ? 'Pages drawn by MuseScore itself, beside what the app plays.' : pic ? 'Compare with your photo, bar by bar. Tap a wrong note to fix it.' : 'Tap a wrong note to fix it.');
   $('ck').hidden = false; ckEdit(null); ckInk.strokes = []; ckPen(false); $('ckPen').hidden = !e.fromPhoto; $('ckRe').hidden = !e.fromPhoto;
+  // a photo reading can be confirmed as it is: it is then kept for this picture
+  $('ckSave').textContent = e.fromPhoto ? (e.checked ? 'Confirmed ✓' : 'It is right, keep it') : 'Keep my fixes'; $('ckSave').disabled = !e.fromPhoto;
   await ckRender(); ckSizeInk();
   if (im.src && !im.complete) im.onload = () => ckSizeInk();
 }
@@ -3252,7 +3302,7 @@ function ckDoubtShow(d, num){
   const n = $('ckNote'); n.textContent = '';
   const t = document.createElement('span'); t.textContent = 'Bar ' + num + (d.staff > 1 ? ' (lower staff)' : '') + ': ' + (d.reasons && d.reasons.length ? d.reasons.join(', ') : 'the reader was not sure') + '. Compare with your photo. ';
   const b = document.createElement('button'); b.className = 'btn'; b.textContent = d.ok ? 'Mark as doubtful again' : 'Looks right';
-  b.onclick = () => { d.ok = !d.ok; ck.changed = true; $('ckSave').disabled = false; ckRender(); ckDoubtShow(d, num); };
+  b.onclick = () => { d.ok = !d.ok; ck.changed = true; $('ckSave').disabled = false; $('ckSave').textContent = 'Keep my fixes'; ckRender(); ckDoubtShow(d, num); };
   n.append(t, b);
 }
 $('ckScoreIn').addEventListener('click', ev => {
@@ -3306,7 +3356,7 @@ function ckDo(k, v){
     if (p){ const r = doc.createElementNS(el.namespaceURI, 'rest'); p.replaceWith(r); ['tie', 'accidental', 'notations', 'stem', 'beam'].forEach(t => el.querySelectorAll(':scope > ' + t).forEach(n => n.remove())); }
     else { const r = el.querySelector(':scope > rest'), prev = ckIndex().filter(o => o.step && o.staff === x.staff && (o.mi < x.mi || o.mi === x.mi && o.start < x.start)).pop(); const np = doc.createElementNS(el.namespaceURI, 'pitch'); const stp = prev ? prev.step : 'B', oct = prev ? prev.oct : 4; np.innerHTML = ''; const a = doc.createElementNS(el.namespaceURI, 'step'); a.textContent = stp; const b2 = doc.createElementNS(el.namespaceURI, 'octave'); b2.textContent = oct; np.append(a, b2); r.replaceWith(np); const al = keyAlter(x.fifths, stp); if (al){ const n = doc.createElementNS(el.namespaceURI, 'alter'); n.textContent = al; a.after(n); } if (!el.querySelector(':scope > type')) ckPut(el, 'type', ['pitch', 'duration', 'tie', 'voice']).textContent = 'quarter'; }
   }
-  ck.changed = true; $('ckSave').disabled = false;
+  ck.changed = true; $('ckSave').disabled = false; $('ckSave').textContent = 'Keep my fixes';
   ckRender().then(() => { ckEdit(ck.sel); ckSizeInk(); });
 }
 $('ckEd').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; if (b.dataset.len) return ckDo('len', b.dataset.len); if (b.dataset.acc != null) return ckDo('acc', b.dataset.acc); if (b.dataset.k === 'done'){ ck.map.forEach(m => m.g.classList.remove('cksel')); return ckEdit(null); } ckDo(b.dataset.k); });
@@ -3386,7 +3436,7 @@ $('ckRe').onclick = async () => {
 $('ckSave').onclick = () => {
   if (!ck) return;
   const xml = new XMLSerializer().serializeToString(ck.doc), L = myList(), e = L.find(x => x.id === ck.id) || tempScores[ck.id];
-  if (e){ e.kind = 'xml'; e.data = xml; e.checked = true; if (ck.e && ck.e.doubt) e.doubt = ck.e.doubt; if (L.includes(e)) store.set('my', L); }
+  if (e){ e.kind = 'xml'; e.data = xml; e.checked = true; if (ck.e && ck.e.doubt) e.doubt = ck.e.doubt; if (L.includes(e)) store.set('my', L); keepConfirmed(e); }
   $('ck').hidden = true; route();
 };
 { // scrolling one side moves the other the same share of the way, so the same bars stay side by side
