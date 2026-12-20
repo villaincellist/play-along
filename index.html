@@ -1472,7 +1472,21 @@ async function gemReadLines(f, signal, progress, marks){
   let checks = []; for (let k = 0; k < lines.length; k++){ checks.push(checkLine(m, lines[k], k, ks, clef, full)); readProg(86 + 10 * (k + 1) / lines.length); await yieldOr(signal); }
   const bad = checks.map((c, k) => c.good ? -1 : k).filter(k => k >= 0);
   console.info('photo reading: fast reader', res.m, 'bars checked on the page', checks.map(c => c.ok.filter(Boolean).length + '/' + c.ok.length).join(' '), ((Date.now() - T0) / 1000).toFixed(1) + ' s');
-  if (bad.length){
+  if (res.m !== 'page only' && !window.__aiNotes){
+    // the same file must read the same on every device and every day: Google's answers change from run to run,
+    // so every note comes from the page; the reader only adds marks (dynamics, slurs...) where its notes agree with the page
+    const pageChecks = []; for (let k = 0; k < lines.length; k++){ try { pageChecks.push(checkLine(m, { bars: [] }, k, ks, clef, full)); } catch(e){ pageChecks.push(checks[k]); } }
+    const MARKS = ['dyn','art','fermata','orn','slur','hairpin','l','l2'];
+    const notesOf = b => !b ? null : Array.isArray(b) ? b : Array.isArray(b.notes) ? b.notes : null;
+    const same = (a, b) => a && b && a.length === b.length && a.every((x, i) => String(x.p) === String(b[i].p) && Math.abs((+x.d||0) - (+b[i].d||0)) < 0.01);
+    const give = (from, to) => { if (same(from, to)) from.forEach((x, i) => { for (const key of MARKS) if (x[key] != null && to[i][key] == null) to[i][key] = x[key]; }); };
+    let matched = 0;
+    pageChecks.forEach((pc, k) => (pc.bars || []).forEach((pb, j) => { const ab = checks[k] && checks[k].bars && checks[k].bars[j]; const a = notesOf(ab), p2 = notesOf(pb);
+      if (same(a, p2)) matched++; give(a, p2); if (ab && pb && !Array.isArray(ab) && !Array.isArray(pb) && Array.isArray(ab.bass) && Array.isArray(pb.bass)) give(ab.bass, pb.bass); }));
+    console.info('photo reading: notes from the page; reader marks added to', matched, 'matching bars');
+    checks = pageChecks;
+  }
+  if (bad.length && window.__aiNotes){
     // second look, only at the lines that did not check out, by a stronger reader
     progress && progress('strong'); readProg(readP.shown, 'Taking a second look at ' + bad.length + ' line' + (bad.length > 1 ? 's' : '') + '…', 99, 15000);
     const fb = '\nA first reading of these lines did not match the page in: ' + bad.map(k => 'line ' + (k + 1) + ' bars ' + checks[k].ok.map((o, j) => o ? 0 : j + 1).filter(Boolean).join(', ')).join('; ') + '. Look at those bars again very carefully, note by note.';
