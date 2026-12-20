@@ -1,0 +1,11 @@
+# main service environment (Python 3.11+)
+music21>=9.1
+opencv-python-headless>=4.9
+numpy>=1.26
+fastapi>=0.110
+uvicorn>=0.29
+python-multipart>=0.0.9
+# reader (separate venv, Python 3.12, point HOMR_BIN at its homr executable):
+#   pip install homr==1.0.0 onnxruntime
+# test-set builder only:
+#   verovio cairosvg

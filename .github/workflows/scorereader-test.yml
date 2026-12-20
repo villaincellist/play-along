@@ -1,0 +1,27 @@
+name: scorereader-test
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scorereader/**', '.github/workflows/scorereader-test.yml']
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the score reader image (the same one Cloud Run builds)
+        run: docker build -t scorereader scorereader
+      - name: Read the engraved test pages in safe mode
+        run: |
+          docker run -d -p 8077:8077 -e ALLOW_ORIGINS=https://villaincellist.github.io --name sr scorereader
+          for i in $(seq 1 60); do curl -sf localhost:8077/health && break; sleep 2; done
+          curl -sf -X OPTIONS -H 'Origin: https://villaincellist.github.io' -H 'Access-Control-Request-Method: POST' -D - -o /dev/null localhost:8077/read | grep -i 'access-control-allow-origin: https://villaincellist.github.io'
+          for f in omr/test/*_clean.png omr/test/*_photo.jpg; do
+            s=$(date +%s)
+            curl -sf -F "file=@$f" -F strict=1 localhost:8077/read > out.json
+            python3 -c "import json,sys; d=json.load(open('out.json')); s=d.get('summary') or {}; print('$f', d.get('ok'), s.get('bars'), 'doubtful', s.get('doubtful'), [(b['staff'],b['number'],b['reasons']) for b in d.get('bars',[]) if b['status']!='ok']); sys.exit(0 if d.get('ok') and s.get('bars') else 1)"
+            echo "  $(( $(date +%s) - s )) s"
+          done
+      - if: always()
+        run: docker logs sr 2>&1 | tail -40 || true

@@ -1059,12 +1059,79 @@ async function srRead(blob, name, signal, onWait){
   while (Date.now() - t0 < 240000){                          // a photo page takes about a minute; a sleeping server wakes first
     const fd = new FormData(); fd.append('file', blob, name || 'page.jpg'); fd.append('strict', '1');      // safe mode: every bar it is unsure of is flagged
     let r = null; try { r = await fetch(u + '/read', { method: 'POST', body: fd, headers: key ? { 'X-Api-Key': key } : {}, signal }); } catch(e){ if (signal.aborted) throw e; }
-    if (r && r.ok){ const j = await r.json(); return Array.isArray(j.pages) ? (j.pages.find(q => q && q.ok) || j.pages[0] || { ok: false }) : j; }
+    if (r && r.ok){ const j = await r.json(); return Array.isArray(j.pages) ? srMerge(j.pages) : j; }
     if (r && [400, 401, 403, 413, 415, 422].includes(r.status)) return { ok: false, status: r.status };
     if (onWait) onWait(Math.round((Date.now() - t0) / 1000));
     await new Promise(ok => setTimeout(ok, 6000));
   }
   return null;
+}
+function srMerge(pages){
+  // pages read one by one (both pages of an open book, every page of a PDF) become one score: bars numbered on from page to page,
+  // the doubtful bars keep their place; a page that could not be read is never dropped in silence
+  const ok = pages.filter(q => q && q.ok && q.musicxml), warn = [];
+  pages.forEach((q, i) => { if (!(q && q.ok && q.musicxml)) warn.push('Page ' + (i + 1) + ' could not be read. Take that page again, flat and in bright light.'); });
+  if (!ok.length) return { ok: false };
+  const nBars = q => { try { const d = new DOMParser().parseFromString(q.musicxml, 'application/xml'); return Math.max(0, ...[...d.querySelectorAll('score-partwise > part')].map(p => p.querySelectorAll(':scope > measure').length)); } catch(e){ return 0; } };
+  if (pages.length === 1) return Object.assign({}, ok[0], { warn: (ok[0].warn || []).concat(warn), perPage: ok[0].perPage || [nBars(ok[0])] });
+  const P = new DOMParser(), docs = ok.map(q => P.parseFromString(q.musicxml, 'application/xml')), d0 = docs[0];
+  const parts0 = [...d0.querySelectorAll('score-partwise > part')], doubt = [], perPage = [];
+  let off = 0;
+  docs.forEach((d, pi) => {
+    const parts = [...d.querySelectorAll('score-partwise > part')], n = Math.max(0, ...parts.map(p => p.querySelectorAll(':scope > measure').length));
+    perPage.push(n);
+    const numMap = {};
+    parts.forEach((p, k) => {
+      const ms = [...p.querySelectorAll(':scope > measure')];
+      ms.forEach((m, j) => { numMap[m.getAttribute('number')] = String(off + j + 1); m.setAttribute('number', String(off + j + 1)); });
+      if (pi && parts0[k]) ms.forEach(m => parts0[k].appendChild(d0.importNode(m, true)));
+    });
+    (ok[pi].bars || []).filter(b => b && b.status === 'doubtful').forEach(b => doubt.push(Object.assign({}, b, { number: numMap[String(b.number)] || String(off + (+b.bar || 1)), bar: off + (+b.bar || 1) })));
+    off += n;
+  });
+  const sum = { staves: Math.max(...ok.map(q => (q.summary || {}).staves || 0)), bars: ok.reduce((a, q) => a + ((q.summary || {}).bars || 0), 0), doubtful: doubt.length, seconds: Math.max(...ok.map(q => (q.summary || {}).seconds || 0)) };
+  return { ok: true, musicxml: new XMLSerializer().serializeToString(d0), bars: doubt.map(b => Object.assign({ status: 'doubtful' }, b)), summary: sum, warn, perPage };
+}
+function spreadCut(bmp){
+  // an open book: the x of the gutter between two pages that both hold staff lines, or 0
+  const w = 400, h = Math.max(1, Math.round(bmp.height * w / bmp.width)), c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(bmp, 0, 0, w, h);
+  const px = g.getImageData(0, 0, w, h).data, colDark = new Float32Array(w), rowLong = (x0, x1) => { let n = 0;
+    for (let y = 0; y < h; y++){ let run = 0, best = 0; for (let x = x0; x < x1; x++){ const i = 4 * (y * w + x); if (px[i] * 0.3 + px[i+1] * 0.59 + px[i+2] * 0.11 < 215){ run++; best = Math.max(best, run); } else run = 0; } if (best > (x1 - x0) * 0.6) n++; } return n; };
+  for (let x = 0; x < w; x++){ let n = 0; for (let y = 0; y < h; y++){ const i = 4 * (y * w + x); if (px[i] * 0.3 + px[i+1] * 0.59 + px[i+2] * 0.11 < 215) n++; } colDark[x] = n / h; }
+  let best = null;
+  for (let x = Math.round(w * 0.35); x < w * 0.65; x++){ if (colDark[x] > 0.004) continue; let e = x; while (e + 1 < w * 0.65 && colDark[e + 1] <= 0.004) e++; if (!best || e - x > best.b - best.a) best = { a: x, b: e }; x = e; }
+  if (!best || best.b - best.a < 3) return 0;
+  const cut = (best.a + best.b) / 2;
+  if (rowLong(0, Math.round(cut)) < 5 || rowLong(Math.round(cut), w) < 5) return 0;
+  return Math.round(cut * bmp.width / w);
+}
+function pageBarCount(bmp){
+  // the bars this device sees on the page (barlines per line), to catch a reading that lost a bar
+  try { deskew(bmp); const m = measureStaves(bmp); if (!m || !m.systems.length) return 0; try { dropEmptyFirstBars(m); } catch(e){}
+    return m.systems.reduce((a, sy) => a + (sy.bars || 0), 0); } catch(e){ return 0; }
+}
+async function srReadAll(pic, isPdf, f, name, signal, onWait){
+  // PDFs go as they are (the reader reads every page); a photo of an open book goes as two pages, read side by side
+  if (isPdf){ const r = await srRead(f, name, signal, onWait); return r; }
+  let bmp = null; try { bmp = await loadBitmap(pic); } catch(e){}
+  const X = bmp ? spreadCut(bmp) : 0, crops = [];
+  if (X){
+    for (const [x0, x1] of [[0, X], [X, bmp.width]]){ const c = document.createElement('canvas'); c.width = x1 - x0; c.height = bmp.height; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, x0, 0, x1 - x0, bmp.height, 0, 0, x1 - x0, bmp.height); crops.push(c); }
+    console.info('score reader: two pages side by side, each read on its own');
+  }
+  const blobs = crops.length ? await Promise.all(crops.map(c => new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.93)))) : [pic];
+  const rs = await Promise.all(blobs.map((b, i) => srRead(b, crops.length ? 'page' + (i + 1) + '.jpg' : name, signal, onWait)));
+  if (rs.some(r => r == null)) return null;
+  const r = srMerge(rs.map(q => q && Array.isArray(q.pages) ? srMerge(q.pages) : q));
+  if (r && r.ok){
+    // compare with the barlines this device counts on each page; never let a lost bar slip by unnoticed
+    const per = r.perPage || [];
+    const srcs = crops.length ? crops : (bmp ? [bmp] : []);
+    srcs.forEach((s, i) => { const seen = pageBarCount(s), got = per[i] || 0; console.info('score reader: page', i + 1, 'bars on the page', seen, 'bars read', got);
+      if (seen && got && seen !== got) (r.warn ||= []).push((srcs.length > 1 ? (i ? 'Right page' : 'Left page') + ': t' : 'T') + 'he photo seems to show ' + seen + ' bars; the reader gave ' + got + '. Check that no bar is missing or doubled.'); });
+  }
+  return r;
 }
 function omrUrl(){ return String(store.get('omr', '') || OMR0).replace(/\/+$/, ''); }
 function omrWake(){ const u = omrUrl(); if (u) fetch(u + '/', { cache: 'no-store' }).catch(() => {}); }   // a sleeping free server needs a minute to wake
@@ -2365,13 +2432,13 @@ async function photoChosen(f){
   if (srUrl()){
     try {
       readProg(4, 'Sending to the score reader…', 90, 60000);
-      const r = await srRead(pic, (f.name || 'page').replace(/\.pdf$/i, '.png'), ctl0.signal, () => { readP.label = 'Waking the score reader…'; });
+      const r = await srReadAll(pic, isPdf, f, f.name || 'page.jpg', ctl0.signal, () => { readP.label = 'Waking the score reader…'; });
       if (ctl0.signal.aborted) return;
       if (r && r.ok && r.musicxml){
         clearInterval(tick); photoCtl = null; $('om').hidden = true;
         const id = Date.now().toString(36), doubt = (r.bars || []).filter(b => b && b.status === 'doubtful').map(b => ({ staff: b.staff, bar: b.bar, number: b.number, reasons: b.reasons || [] }));
         await vdb.set('pic-' + id, pic).catch(() => {});
-        saveEntry({ id, title: baseTitle || 'Photo score ' + new Date().toLocaleDateString(), kind: 'xml', data: r.musicxml, fromPhoto: true, by: 'reader', doubt, summary: r.summary || null });
+        saveEntry({ id, title: baseTitle || 'Photo score ' + new Date().toLocaleDateString(), kind: 'xml', data: r.musicxml, fromPhoto: true, by: 'reader', doubt, summary: r.summary || null, warn: r.warn || [] });
         setTimeout(() => openCheck(id), 600);
         return;
       }
@@ -2976,7 +3043,7 @@ async function openCheck(id){
   $('ckPic').querySelector('.cklab').textContent = ms ? 'MuseScore pages' : 'Your photo';
   $('ckScore').querySelector('.cklab').textContent = ms ? 'What the app plays' : 'What the app read';
   const dl = (e.doubt || []).filter(b => !b.ok).length;
-  $('ckNote').textContent = e.by === 'reader' ? (dl ? 'The score reader is not sure of ' + dl + ' bar' + (dl > 1 ? 's' : '') + ', marked red. Tap a red bar, compare it with your photo, then confirm it or fix its notes.' : 'The score reader agreed on every bar. Still compare with your photo; tap a note to fix it.') + ' (Uses homr, https://github.com/liebharc/homr)' : ms ? 'Pages drawn by MuseScore itself, beside what the app plays.' : pic ? 'Compare with your photo, bar by bar. Tap a wrong note to fix it.' : 'Tap a wrong note to fix it.';
+  $('ckNote').textContent = (e.by === 'reader' && e.warn && e.warn.length ? e.warn.join(' ') + ' ' : '') + (e.by === 'reader' ? (dl ? 'The score reader is not sure of ' + dl + ' bar' + (dl > 1 ? 's' : '') + ', marked red. Tap a red bar, compare it with your photo, then confirm it or fix its notes.' : 'The score reader agreed on every bar. Still compare with your photo; tap a note to fix it.') + ' (Uses homr, https://github.com/liebharc/homr)' : ms ? 'Pages drawn by MuseScore itself, beside what the app plays.' : pic ? 'Compare with your photo, bar by bar. Tap a wrong note to fix it.' : 'Tap a wrong note to fix it.');
   $('ck').hidden = false; ckEdit(null); ckInk.strokes = []; ckPen(false); $('ckPen').hidden = !e.fromPhoto; $('ckRe').hidden = !e.fromPhoto;
   await ckRender(); ckSizeInk();
   if (im.src && !im.complete) im.onload = () => ckSizeInk();
@@ -3032,14 +3099,16 @@ function ckDoubts(osmd){
   const list = (ck.e && ck.e.doubt) || []; if (!list.length) return;
   const svg = $('ckScoreIn').querySelector('svg'); if (!svg) return;
   const sr = svg.getBoundingClientRect(), pr = pw.getBoundingClientRect(), u = 10 * osmd.zoom;
+  // doubtful bars are found by position (a pickup bar may be numbered 0 on the page)
   osmd.GraphicSheet.MeasureList.forEach((row, mi) => row.forEach((gm, si) => {
     if (!gm) return;
-    const num = String(gm.MeasureNumber), d = list.find(b => (b.number != null ? String(b.number) === num : +b.bar === mi + 1) && (+b.staff || 1) === si + 1); if (!d) return;
+    const num = String(gm.MeasureNumber), d = list.find(b => (b.bar != null ? +b.bar === mi + 1 : String(b.number) === num) && (+b.staff || 1) === si + 1); if (!d) return;
+    const lab = d.number != null && d.number !== '' ? String(d.number) : num;
     const ps = gm.PositionAndShape, x = ps.AbsolutePosition.x * u + sr.left - pr.left, y = ps.AbsolutePosition.y * u + sr.top - pr.top;
     const el = document.createElement('button'); el.className = 'dbt' + (d.ok ? ' ok' : ''); el.type = 'button';
     el.style.cssText = `left:${x + ps.BorderLeft * u - 4}px;top:${y + ps.BorderTop * u - 6}px;width:${(ps.BorderRight - ps.BorderLeft) * u + 8}px;height:${(ps.BorderBottom - ps.BorderTop) * u + 12}px`;
-    el.setAttribute('aria-label', 'Bar ' + num + ': ' + (d.ok ? 'checked' : 'please check') + '. ' + (d.reasons || []).join(', '));
-    el.onclick = ev => { ev.stopPropagation(); ckDoubtShow(d, num); };
+    el.setAttribute('aria-label', 'Bar ' + lab + ': ' + (d.ok ? 'checked' : 'please check') + '. ' + (d.reasons || []).join(', '));
+    el.onclick = ev => { ev.stopPropagation(); ckDoubtShow(d, lab); };
     pw.appendChild(el);
   }));
 }
@@ -3195,7 +3264,7 @@ const ckSZoom = f => { const sc = $('ckScore'), fy = sc.scrollTop / Math.max(1, 
 $('ckSZin').onclick = () => ckSZoom(1.4); $('ckSZout').onclick = () => ckSZoom(1 / 1.4);
 $('ckZin').onclick = () => { const z = Math.min(4, +getComputedStyle($('ckPic')).getPropertyValue('--z') * 1.4); $('ckPic').style.setProperty('--z', z); };
 $('ckZout').onclick = () => { const z = Math.max(1, +getComputedStyle($('ckPic')).getPropertyValue('--z') / 1.4); $('ckPic').style.setProperty('--z', z); };
-window.__ck = () => ck; window.__ckMarks = () => ckMarks(); window.__song = () => song; window.__imp = { mscxToMusicXML, msczToMusicXML, unzip, mxlText };
+window.__ck = () => ck; window.__openCheck = openCheck; window.__saveEntry = saveEntry; window.__ckMarks = () => ckMarks(); window.__song = () => song; window.__imp = { mscxToMusicXML, msczToMusicXML, unzip, mxlText };
 $('ckBtn').onclick = () => { if (song && song.custom) openCheck(song.id); };
 
 renderMine();
