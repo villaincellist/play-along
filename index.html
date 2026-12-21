@@ -1801,9 +1801,11 @@ function headBeats(m, st, hd){
       const cx = st0.sx + side * s * 0.45; let n = 0, run = 0, lastK = null;
       // (a run much longer than a beam is thick is an upright stroke beside the stem, such as the next note's flat: not a band)
       // (two beams with a staff line filling the gap between them make one long run: count the beams it holds, about 0.75 space each)
+      // (beams run on sideways to the next note; a single flag, even a long curly one with a staff line through it, stops within about a space)
+      const wide = (a, b) => { const wx = Math.round(st0.sx + side * s * 1.6); for (let y = Math.round(Math.min(a, b)); y <= Math.max(a, b); y++) if (![0, 1, 2, 3, 4].some(i => Math.abs(y - st.top - i * s) <= 1.5) && D(wx, y)) return true; return false; };
       const lineIn = (a, b) => [0, 1, 2, 3, 4].some(i => { const ly = st.top + i * s; return ly > Math.min(a, b) + 1 && ly < Math.max(a, b) - 1; });
       // (beams and flags lie close together: a mark far past the last band, such as another note's head, is not one)
-      const cnt = (k) => { if (run >= s * 0.28 && (run <= s * 0.95 || !n) && (lastK == null || k - run - lastK <= s * 0.9)){ lastK = k; const y1 = tipY - dir * (k - 1), y0 = tipY - dir * (k - run); n += run > s * 1.25 && run <= s * 2.6 && lineIn(y0, y1) ? Math.max(1, Math.round((run + s * 0.25) / (s * 0.78))) : 1; } };
+      const cnt = (k) => { if (run >= s * 0.28 && (run <= s * 0.95 || !n) && (lastK == null || k - run - lastK <= s * 0.9)){ lastK = k; const y1 = tipY - dir * (k - 1), y0 = tipY - dir * (k - run); n += run > s * 1.25 && run <= s * 2.6 && lineIn(y0, y1) && wide(y0, y1) ? Math.max(1, Math.round((run + s * 0.25) / (s * 0.78))) : 1; } };
       for (let k = 0; k <= span; k++){ const y = tipY - dir * k; if (D(cx, y) || D(cx + side, y)) run++; else { cnt(k); run = 0; } }
       cnt(span + 1);
       bands = Math.max(bands, n);
@@ -1969,7 +1971,7 @@ function findRests(m, st, xa, xb, heads){
       if (r.h <= s * 0.75 && r.fill > 0.6 && r.w >= s * 0.7 && !stemBeside()) d = r.top < st.top + s * 1.25 ? 4 : 2;          // whole rest hangs from line 4, half rest sits on line 3
       // a sixteenth (32nd) rest: two (three) round flags one above the other on the left of its slanting stem
       // (a quarter rest's zigzag stands in the middle of the staff, from about the second space; a sixteenth rest's top flag sits in the second space or lower)
-      else if (r.w >= s * 0.85 && r.h >= s * 1.9 && r.h <= s * 4.2 && r.top >= st.top + s * 0.8 && (() => { const nf = restFlags(r); if (window.__dbgRest) window.__dbgRest.push({ x: r.x | 0, w: r.w / s, h: r.h / s, fill: r.fill, nf, top: (r.top - st.top) / s }); if (nf >= 2){ d = nf >= 3 ? 0.125 : 0.25; return true; } return false; })()) {}
+      else if (r.w >= s * 0.85 && r.h >= s * 1.9 && r.h <= s * 4.2 && r.top >= st.top + s * 0.8 && (() => { const nf = restFlags(r); if (window.__dbgRest) window.__dbgRest.push({ x: r.x | 0, w: r.w / s, h: r.h / s, fill: r.fill, nf, top: (r.top - st.top) / s }); if (nf >= 3 || nf === 2 && r.h <= s * 3.4){ d = nf >= 3 ? 0.125 : 0.25; return true; } return false; })()) {}
       else if (r.h >= s * 2.2 && r.h <= s * 3.3) d = 1;
       else if (r.h >= s * 1.0 && (r.h <= s * 2.4 || !heads.some(h => h.x > r.x && h.x - r.x < s * 1.8))) d = 0.5;          // (tall ink just before a note is its sign and bracket, not a rest)
       return Object.assign(r, { d });
@@ -1981,7 +1983,10 @@ function pageBars(m, k, clef, si){
   const s = st.s; let clefs = { start: null, changes: [] }; try { clefs = staffClefs(m, k, si || 0); } catch(e){ console.warn('clefs', e); }
   const clef0 = clefs.start || clef, clefAt = x => { let c = clef0; for (const ch of clefs.changes) if (ch.x < x) c = ch.clef; return c; };
   const inClef = x => clefs.changes.some(ch => x > ch.x - s * 0.3 && x < ch.xr + s * 0.3);
-  const heads0 = findHeads(m, st).filter(h => !inClef(h.x));
+  // nothing left of the clef at the start of the line is a note (a thick clef's curl can look like a head)
+  if (st.__ks == null){ try { st.__ks = keyScan(m, st); } catch(e){ st.__ks = { signs: [], end: null }; } }
+  const cb = st.__ks.clefBox, clefR = cb && cb.b - cb.a + 1 <= s * 3.4 && cb.a < st.xl + s * 3 ? cb.b + s * 0.15 : -1;
+  const heads0 = findHeads(m, st).filter(h => !inClef(h.x) && h.x > clefR);
   heads0.forEach(h => { h.d = headBeats(m, st, h); });
   // the loop of a flag on a stem looks like a hollow head: drop hollow heads along the stem of a flagged note at the same place
   const heads = heads0.filter(h => !(h.hollow && heads0.some(f => !f.hollow && f.d != null && f.d < 1 && Math.abs(f.x - h.x) < s * 0.6 && (f.down ? h.y > f.y + s * 0.6 && (h.y - f.y < s * 3.6 || f.tipY != null && h.y < f.tipY) : h.y < f.y - s * 0.6 && (f.y - h.y < s * 3.6 || f.tipY != null && h.y > f.tipY)))))
