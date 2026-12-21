@@ -99,14 +99,25 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--G);outline-offset:2
 #ck .pw{position:relative}#ck canvas.ink{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:3}
 #ck.pen canvas.ink{pointer-events:auto;touch-action:none;cursor:crosshair}#ck.pen #ckPic,#ck.pen #ckScore{outline:3px dashed #e0322b;outline-offset:-3px}
 #ck .btn.pen svg{width:20px;height:20px;margin-right:6px}#ck .btn.pen[aria-pressed=true]{background:#e0322b;color:#fff;border-color:#e0322b}
-#ck #ckRe:not(:disabled){background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#ck #ckRe.ready{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #ck .dbt{position:absolute;z-index:2;border:3px solid #e0322b;background:rgba(224,50,43,.10);border-radius:8px;padding:0;cursor:pointer}#ck .dbt.ok{border-color:#2f9e44;background:rgba(47,158,68,.08)}#ck.pen .dbt{pointer-events:none}
 #ckNote .btn{min-height:34px;padding:0 12px;margin-left:6px}
 #ck .btn.cpy svg,.bar .btn.cpy svg{width:20px;height:20px;margin-right:6px;flex:none}#ckPaste,#ckCopyX{display:none}#ck.copy #ckPaste,#ck.copy #ckCopyX{display:inline-flex}#ck.copy #ckPen,#ck.copy #ckUndo,#ck.copy #ckRe,#ck.copy #ckCopy,#ck.copy #ckSave,#ck.copy #ckClose{display:none}
 #ck.copy #ckPic{outline:3px dashed #1c6dd0;outline-offset:-3px}#ck.copy #ckScore{outline:none}#ck.copy #ckInkS{pointer-events:none}#ck.copy #ckHint{background:#eef5ff;color:#123e78}
 #ck .pst{position:absolute;z-index:2;border:3px solid #1c6dd0;background:rgba(28,109,208,.08);border-radius:8px;pointer-events:none}
 #ckClip{padding:6px 12px;background:#eef5ff;color:#123e78;font-size:15px;border-bottom:2px solid var(--line);display:flex;gap:12px;align-items:center;flex-wrap:wrap;max-height:34vh;overflow:auto}#ckClip[hidden]{display:none}#ckClip img{max-height:24vh;max-width:100%;border:2px solid #1c6dd0;border-radius:6px;background:#fff}#ckClip p{margin:0;flex:1;min-width:220px}
-@media (max-width:760px){.bar .btn.cpy span{font-size:13px}.bar .btn.cpy svg{margin-right:3px}#ckClip{font-size:13px;max-height:26vh;padding:4px 8px}#ckClip img{max-height:12vh}#ckClip p{min-width:0}}
+@media (max-width:760px){.bar .btn.cpy span{font-size:13px}.bar .btn.cpy svg{margin-right:3px}#ckClip{font-size:12px;max-height:84px;padding:4px 8px;gap:8px;flex-wrap:nowrap;align-items:flex-start}#ckClip img{max-height:72px;max-width:46%}#ckClip p{min-width:0}}
+#ck{overflow-x:hidden}#ck header .s{display:none}
+@media (max-width:1024px),(max-height:560px){
+ #ck header{flex-wrap:nowrap;overflow-x:auto;gap:5px;padding:6px 6px;-webkit-overflow-scrolling:touch;scrollbar-width:none}#ck header::-webkit-scrollbar{display:none}
+ #ck h2{display:none}#ck header .sp{display:none}#ck header .l{display:none}#ck header .s{display:inline}
+ #ck header .btn{flex:none;min-height:38px;padding:6px 8px;font-size:14px;white-space:nowrap}#ck .btn.pen svg,#ck .btn.cpy svg{width:16px;height:16px;margin-right:4px}
+ #ckNote{position:fixed;left:8px;right:8px;bottom:8px;z-index:70;font-size:13px;background:var(--ink);color:var(--bg);border-radius:10px;padding:6px 10px;max-height:30vh;overflow:auto}#ckNote:empty,#ckNote.dflt,#ckNote[hidden]{display:none}#ckNote .btn{font-size:13px;min-height:30px;padding:2px 8px;margin-top:4px}
+ #ckHint{font-size:13px!important;padding:4px 8px!important;line-height:1.3}
+ #ckScore .zm .btn,#ckPic .zm .btn{min-width:32px;min-height:32px;padding:0 6px;font-size:16px;opacity:.85}.cklab{font-size:11px;padding:2px 8px;margin:4px 4px 0 0}
+}
+@media (max-width:440px){#ck header{flex-wrap:wrap;overflow-x:visible}}
+#ck.copy.touch canvas#ckInkP{touch-action:pan-x pan-y pinch-zoom}
 #ckHint{padding:6px 12px;background:#fff4f3;color:#8a1c17;font-size:15px;border-bottom:2px solid var(--line)}#ckHint[hidden]{display:none}
 #ckEd{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;border-top:2px solid var(--line);background:var(--card)}#ckEd[hidden]{display:none}#ckEd b{min-width:48px;font-size:18px}#ckEd .btn{min-height:44px}#ckEd .btn[aria-pressed=true]{background:var(--acc);color:#fff}
 #om{position:fixed;inset:0;z-index:50;background:rgb(10 12 30/.45);display:grid;place-items:center;padding:16px}
@@ -177,7 +188,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--G);outline-offset:2
 </main>
 
 <div id="ck" hidden role="dialog" aria-label="Check the notes">
-  <header><h2>Check the notes</h2><span id="ckNote"></span><span class="sp"></span><button class="btn pen" id="ckPen" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/></svg>Mark what is wrong</button><button class="btn cpy" id="ckCopy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/></svg>Copy from original</button><button class="btn pri" id="ckPaste" disabled>Paste into my score</button><button class="btn" id="ckCopyX">Cancel</button><button class="btn" id="ckUndo" hidden>Undo mark</button><button class="btn pri" id="ckRe" disabled>Read again</button><button class="btn" id="ckClose">Close</button><button class="btn pri" id="ckSave" disabled>Keep my fixes</button></header>
+  <header><h2>Check the notes</h2><span id="ckNote"></span><span class="sp"></span><button class="btn pen" id="ckPen" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/></svg><span class="l">Mark what is wrong</span><span class="s">Mark</span></button><button class="btn cpy" id="ckCopy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/></svg><span class="l">Copy from original</span><span class="s">Copy</span></button><button class="btn pri" id="ckPaste" disabled><span class="l">Paste into my score</span><span class="s">Paste</span></button><button class="btn" id="ckCopyX">Cancel</button><button class="btn" id="ckUndo" hidden>Undo mark</button><button class="btn pri" id="ckRe">Read again</button><button class="btn" id="ckClose" aria-label="Close"><span class="l">Close</span><span class="s">✕</span></button><button class="btn pri" id="ckSave" disabled>Keep my fixes</button></header>
   <div id="ckHint" hidden>Draw around the wrong notes, on your photo or on the app's score. Then tap <b>Read again</b>.</div>
   <div id="ckClip" hidden></div>
   <div class="ckb"><div id="ckPic"><div class="zm"><button class="btn" id="ckZout" aria-label="Smaller photo">−</button><button class="btn" id="ckZin" aria-label="Bigger photo">+</button></div><span class="cklab">Your photo</span><div class="pw"><img id="ckPicImg" alt="Your photo of the score"><canvas id="ckInkP" class="ink"></canvas></div></div><div id="ckScore"><div class="zm"><button class="btn" id="ckSZout" aria-label="Smaller score">−</button><button class="btn" id="ckSZin" aria-label="Bigger score">+</button></div><span class="cklab">What the app read</span><div class="pw"><div id="ckScoreIn"></div><canvas id="ckInkS" class="ink"></canvas></div></div></div>
@@ -3330,13 +3341,19 @@ async function openCheck(id){
   $('ckScore').querySelector('.cklab').textContent = ms ? 'What the app plays' : 'What the app read';
   const dl = (e.doubt || []).filter(b => !b.ok).length;
   $('ckNote').textContent = (e.by === 'reader' && e.warn && e.warn.length ? e.warn.join(' ') + ' ' : '') + (e.by === 'reader' ? (dl ? 'The score reader is not sure of ' + dl + ' bar' + (dl > 1 ? 's' : '') + ', marked red. Tap a red bar, compare it with your photo, then confirm it or fix its notes.' : 'The score reader agreed on every bar. Still compare with your photo; tap a note to fix it.') + ' (Uses homr, https://github.com/liebharc/homr)' : ms ? 'Pages drawn by MuseScore itself, beside what the app plays.' : pic ? 'Compare with your photo, bar by bar. Tap a wrong note to fix it.' : 'Tap a wrong note to fix it.');
+  ckDefaultNote = $('ckNote').textContent; $('ckNote').classList.add('dflt');
   $('ck').hidden = false; ckEdit(null); ckInk.strokes = []; ck.copy = false; $('ck').classList.remove('copy'); ckPen(false); $('ckPen').hidden = !e.fromPhoto; $('ckRe').hidden = !e.fromPhoto;
   $('ckCopy').hidden = !(e.fromPhoto && pic); $('ckClip').hidden = true; ck.before = ckSnap(ck.doc); ck.pasted = null;
   // a photo reading can be confirmed as it is: it is then kept for this picture
-  $('ckSave').textContent = e.fromPhoto ? (e.checked ? 'Confirmed ✓' : 'It is right, keep it') : 'Keep my fixes'; $('ckSave').disabled = !e.fromPhoto;
+  ckSaveTxt(e.fromPhoto ? (e.checked ? 'Confirmed ✓' : 'It is right, keep it') : 'Keep my fixes'); $('ckSave').disabled = !e.fromPhoto;
   await ckRender(); ckSizeInk();
   if (im.src && !im.complete) im.onload = () => ckSizeInk();
 }
+// on a phone the note floats at the bottom: the opening advice is not shown there (it would cover the score); a tap hides a note
+let ckDefaultNote = '';
+function ckSaveTxt(t){ $('ckSave').innerHTML = '<span class="l">' + esc(t) + '</span><span class="s">' + (t === 'Confirmed ✓' ? '✓ Kept' : 'Keep') + '</span>'; }
+new MutationObserver(() => { const n = $('ckNote'); n.classList.toggle('dflt', n.textContent === ckDefaultNote); n.hidden = false; }).observe($('ckNote'), { childList: true, characterData: true, subtree: true });
+$('ckNote').addEventListener('click', ev => { if (!ev.target.closest('button') && matchMedia('(max-width:1024px),(max-height:560px)').matches) $('ckNote').hidden = true; });
 function ckIndex(){
   // every note of the MusicXML with its bar, staff, voice, start (in whole notes), key and divisions
   const L = [], parts = [...ck.doc.querySelectorAll('part')]; let staffBase = 0;
@@ -3366,7 +3383,7 @@ async function ckRender(){
   host.innerHTML = '';
   const osmd = new O.OpenSheetMusicDisplay(host, { autoResize: false, backend: 'svg', drawTitle: false, drawSubtitle: false, drawComposer: false, drawLyricist: false, drawCredits: false, drawPartNames: false, drawMeasureNumbers: true, drawMetronomeMarks: false, autoBeam: !ck.doc.querySelector('beam') });
   await osmd.load(new XMLSerializer().serializeToString(ck.doc).replace(/<credit\b[\s\S]*?<\/credit>|<creator\b[^>]*>[\s\S]*?<\/creator>|<creator\b[^>]*\/>/g, ''));
-  osmd.zoom = Math.max(0.55, Math.min(1, host.clientWidth / 900)) * (ckSZ.z || 1); osmd.render();
+  osmd.zoom = Math.max(host.clientWidth < 500 ? 0.42 : 0.55, Math.min(1, host.clientWidth / 900)) * (ckSZ.z || 1); osmd.render();
   const idx = ckIndex(), map = [];
   osmd.GraphicSheet.MeasureList.forEach(row => row.forEach(gm => { if (!gm) return; gm.staffEntries.forEach(se => se.graphicalVoiceEntries.forEach(gve => gve.notes.forEach(gn => {
     const sn = gn.sourceNote; if (!sn) return;
@@ -3405,7 +3422,7 @@ function ckDoubtShow(d, num){
   const n = $('ckNote'); n.textContent = '';
   const t = document.createElement('span'); t.textContent = 'Bar ' + num + (d.staff > 1 ? ' (lower staff)' : '') + ': ' + (d.reasons && d.reasons.length ? d.reasons.join(', ') : 'the reader was not sure') + '. Compare with your photo. ';
   const b = document.createElement('button'); b.className = 'btn'; b.textContent = d.ok ? 'Mark as doubtful again' : 'Looks right';
-  b.onclick = () => { d.ok = !d.ok; ck.changed = true; $('ckSave').disabled = false; $('ckSave').textContent = 'Keep my fixes'; ckRender(); ckDoubtShow(d, num); };
+  b.onclick = () => { d.ok = !d.ok; ck.changed = true; $('ckSave').disabled = false; ckSaveTxt('Keep my fixes'); ckRender(); ckDoubtShow(d, num); };
   n.append(t, b);
 }
 $('ckScoreIn').addEventListener('click', ev => {
@@ -3459,7 +3476,7 @@ function ckDo(k, v){
     if (p){ const r = doc.createElementNS(el.namespaceURI, 'rest'); p.replaceWith(r); ['tie', 'accidental', 'notations', 'stem', 'beam'].forEach(t => el.querySelectorAll(':scope > ' + t).forEach(n => n.remove())); }
     else { const r = el.querySelector(':scope > rest'), prev = ckIndex().filter(o => o.step && o.staff === x.staff && (o.mi < x.mi || o.mi === x.mi && o.start < x.start)).pop(); const np = doc.createElementNS(el.namespaceURI, 'pitch'); const stp = prev ? prev.step : 'B', oct = prev ? prev.oct : 4; np.innerHTML = ''; const a = doc.createElementNS(el.namespaceURI, 'step'); a.textContent = stp; const b2 = doc.createElementNS(el.namespaceURI, 'octave'); b2.textContent = oct; np.append(a, b2); r.replaceWith(np); const al = keyAlter(x.fifths, stp); if (al){ const n = doc.createElementNS(el.namespaceURI, 'alter'); n.textContent = al; a.after(n); } if (!el.querySelector(':scope > type')) ckPut(el, 'type', ['pitch', 'duration', 'tie', 'voice']).textContent = 'quarter'; }
   }
-  ck.changed = true; $('ckSave').disabled = false; $('ckSave').textContent = 'Keep my fixes';
+  ck.changed = true; $('ckSave').disabled = false; ckSaveTxt('Keep my fixes');
   ckRender().then(() => { ckEdit(ck.sel); ckSizeInk(); });
 }
 $('ckEd').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; if (b.dataset.len) return ckDo('len', b.dataset.len); if (b.dataset.acc != null) return ckDo('acc', b.dataset.acc); if (b.dataset.k === 'done'){ ck.map.forEach(m => m.g.classList.remove('cksel')); return ckEdit(null); } ckDo(b.dataset.k); });
@@ -3488,14 +3505,24 @@ function ckDrawInk(){
         g.save(); g.fillStyle = 'rgba(28,109,208,.12)'; g.fillRect(x, y, w, h); g.strokeStyle = '#1c6dd0'; g.setLineDash([g.lineWidth * 3, g.lineWidth * 2]); g.strokeRect(x, y, w, h); g.restore(); continue; }
       g.beginPath(); st.pts.forEach(([x, y], i) => i ? g.lineTo(x * cv.width, y * cv.height) : g.moveTo(x * cv.width, y * cv.height)); g.stroke(); }
   }
+  if (ckInk.corner){ const cv = $('ckInkP'), g = cv.getContext('2d'), [x, y] = ckInk.corner, r = Math.max(6, cv.width / 60); g.save(); g.strokeStyle = '#1c6dd0'; g.lineWidth = Math.max(3, cv.width / 200); g.beginPath(); g.moveTo(x * cv.width - r * 2, y * cv.height); g.lineTo(x * cv.width + r * 2, y * cv.height); g.moveTo(x * cv.width, y * cv.height - r * 2); g.lineTo(x * cv.width, y * cv.height + r * 2); g.stroke(); g.beginPath(); g.arc(x * cv.width, y * cv.height, r, 0, 7); g.stroke(); g.restore(); }
   $('ckPaste').disabled = !ckInk.strokes.some(q => q.rect);
-  $('ckUndo').hidden = !ckInk.strokes.length; $('ckRe').disabled = !ckInk.strokes.length || !ck || !ck.e.fromPhoto;
+  $('ckUndo').hidden = !ckInk.strokes.length; $('ckRe').classList.toggle('ready', !!ckInk.strokes.length);
 }
 for (const [cv, side] of [['ckInkP', 'p'], ['ckInkS', 's']]){
   const el = $(cv), at = ev => { const r = el.getBoundingClientRect(); return [Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height))]; };
-  el.addEventListener('pointerdown', ev => { if (!$('ck').classList.contains('pen')) return; if (ck && ck.copy && side !== 'p') return; ev.preventDefault(); el.setPointerCapture(ev.pointerId);
+  // (copying with a finger: a drag scrolls the photo, a tap sets a corner of the box; with a mouse or pen, drag the box)
+  let tapAt = null;
+  el.addEventListener('pointerdown', ev => { if (!$('ck').classList.contains('pen')) return; if (ck && ck.copy && side !== 'p') return;
+    if (ck && ck.copy && ev.pointerType === 'touch'){ tapAt = [ev.clientX, ev.clientY, at(ev)]; return; }
+    ev.preventDefault(); el.setPointerCapture(ev.pointerId);
     const a = at(ev); ckInk.cur = ck && ck.copy ? { side, rect: true, pts: [a, a.slice()] } : { side, pts: [a] }; ckDrawInk(); });
   el.addEventListener('pointermove', ev => { if (!ckInk.cur) return; ev.preventDefault(); if (ckInk.cur.rect) ckInk.cur.pts[1] = at(ev); else ckInk.cur.pts.push(at(ev)); ckDrawInk(); });
+  el.addEventListener('pointerup', ev => { if (!tapAt) return; const t = tapAt; tapAt = null; if (Math.hypot(ev.clientX - t[0], ev.clientY - t[1]) > 12) return;
+    if (!ckInk.corner){ ckInk.corner = t[2]; ckInk.strokes = []; }
+    else { const c = { side, rect: true, pts: [ckInk.corner, t[2]] }; ckInk.corner = null; if (Math.abs(c.pts[1][0] - c.pts[0][0]) > 0.01 && Math.abs(c.pts[1][1] - c.pts[0][1]) > 0.005) ckInk.strokes = [c]; }
+    ckDrawInk(); });
+  el.addEventListener('pointercancel', () => { tapAt = null; });
   const end = () => { if (!ckInk.cur) return; const c = ckInk.cur; ckInk.cur = null;
     if (c.rect){ if (Math.abs(c.pts[1][0] - c.pts[0][0]) > 0.01 && Math.abs(c.pts[1][1] - c.pts[0][1]) > 0.005) ckInk.strokes = [c]; }      // one box at a time: a new box replaces the last
     else if (c.pts.length) ckInk.strokes.push(c);
@@ -3518,7 +3545,9 @@ function ckMarks(){
   return { boxes, bars: [...bars] };
 }
 $('ckRe').onclick = async () => {
-  if (!ck || !ckInk.strokes.length) return;
+  if (!ck) return;
+  if (!ck.e.fromPhoto){ $('ckNote').textContent = 'Read again works for scores opened from a photo.'; return; }
+  if (!ckInk.strokes.length){ ckPen(true); $('ckHint').innerHTML = 'First draw around the wrong bars (on your photo or on the app\'s score), then tap <b>Read again</b>.'; return; }
   const id = ck.id, e = ck.e, pic = await vdb.get('pic-' + id).catch(() => null);
   if (!pic){ $('ckNote').textContent = 'The photo of this score is not kept on this device, so it cannot be read again. Tap the wrong notes to fix them.'; return; }
   const marks = ckMarks(); ckPen(false);
@@ -3573,9 +3602,11 @@ $('ckZout').onclick = () => { const z = Math.max(1, +getComputedStyle($('ckPic')
    plays them. Every correction is remembered: for this picture (used each time it is opened) and as a lesson for the reader. ---- */
 function ckCopyMode(on){
   if (!ck) return;
-  ck.copy = !!on; $('ck').classList.toggle('copy', !!on); ckInk.strokes = []; ckInk.cur = null;
+  ck.copy = !!on; $('ck').classList.toggle('copy', !!on); ckInk.strokes = []; ckInk.cur = null; ckInk.corner = null;
+  const touch = matchMedia('(pointer:coarse)').matches; $('ck').classList.toggle('touch', touch);
   if (on){ ckEdit(null); $('ck').classList.add('pen'); $('ckHint').hidden = false; $('ckClip').hidden = true;
-    $('ckHint').innerHTML = '<b>Copy from original.</b> Drag a box on <b>your photo</b> around what the app should play: one beat, one bar, a whole line or the whole page. Then tap <b>Paste into my score</b>.'; ckSizeInk(); }
+    $('ckHint').innerHTML = touch ? '<b>Copy:</b> scroll your photo to the bars, <b>tap one corner</b> of what to copy, then <b>the opposite corner</b> (a beat, a bar, a line or the page). Then tap <b>Paste</b>.'
+      : '<b>Copy from original.</b> Drag a box on <b>your photo</b> around what the app should play: one beat, one bar, a whole line or the whole page. Then tap <b>Paste into my score</b>.'; ckSizeInk(); }
   else { $('ck').classList.remove('pen'); $('ckHint').hidden = true; ckDrawInk(); }
 }
 function ckClipOf(b){
@@ -3657,7 +3688,7 @@ $('ckPaste').onclick = async () => {
     const nd = new DOMParser().parseFromString(jsonToMusicXML(Object.assign(r, { title: e.title })), 'application/xml');
     if (!ckSplice(ck.doc, nd, lm.mis)) throw new Error('nothing pasted');
     ck.pasted = { mis: lm.mis, clip, answered: lm.answered, reread: lm.reread, scroll: true, at: Date.now() };
-    ck.changed = true; $('ckSave').disabled = false; $('ckSave').textContent = 'Keep my fixes'; $('ckNote').textContent = '';
+    ck.changed = true; $('ckSave').disabled = false; ckSaveTxt('Keep my fixes'); $('ckNote').textContent = '';
     ckShowClip(); await ckRender(); ckSizeInk();
   } catch(err){
     clearInterval(tick); if (ctl.signal.aborted) return; photoCtl = null; $('om').hidden = true;
