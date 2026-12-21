@@ -2074,12 +2074,20 @@ function pageBars(m, k, clef, si){
     // the stem has no stem of its own; the stem's length then comes from the shortest reading, and a dot seen beside the inner head
     // is the outer head's rim)
     const inBar = heads.filter(h => h.x > xaH && h.x < xb);
-    const second = (p, q) => p !== q && Math.abs(p.x - q.x) >= s * 0.7 && Math.abs(p.x - q.x) < s * 1.4 && Math.abs(p.y - q.y) < s * 0.75 && !p.hollow && !q.hollow
+    const second = (p, q) => p !== q && Math.abs(p.x - q.x) >= s * 0.7 && Math.abs(p.x - q.x) < s * 1.4 && Math.abs(p.y - q.y) < s * 0.75 && Math.abs(p.y - q.y) >= s * 0.3 && !p.hollow && !q.hollow
       && (p.d == null || q.d == null || p.stemX != null && q.stemX != null && Math.abs(p.stemX - q.stemX) < s * 0.35);   // (one stem for both: neighbours in a run of quick notes each have their own)
     for (const h of inBar){ const o = inBar.find(q => second(h, q) && q.d != null); if (!o) continue;
       if (h.d == null){ h.d = o.d; h.down = o.down; h.stemX = o.stemX; }
       for (const q of [h, o]) if ([0.375, 0.75, 1.5, 3].includes(q.d)) q.d = q.d * 2 / 3;
     }
+    // a head whose stem was not found (a natural pressed against it), in the middle of a run of equal quick notes beamed the same
+    // way: it has their length, but only as a guess, kept by the line only when the bar then adds up
+    // (a note is missing there only when the gap it stands in is about twice the usual step: a sign's belly in a normal gap is no note)
+    { const kn = inBar.filter(h => h.d != null).sort((p, q) => p.x - q.x), steps = kn.slice(1).map((q, i) => q.x - kn[i].x).sort((p, q) => p - q), step = steps.length >= 4 ? steps[steps.length >> 1] : 1e9;
+      for (const h of inBar){ if (h.d != null || h.hollow) continue; const L = kn.filter(q => q.x < h.x).pop(), R = kn.find(q => q.x > h.x); if (!L || !R) continue;
+        const gap = R.x - L.x; if (L.d !== R.d || L.d > 0.5 || !!L.down !== !!R.down || gap > s * 5 || gap < step * 1.8 || (h.x - L.x) < gap * 0.3 || (R.x - h.x) < gap * 0.3) continue;
+        if (inBar.some(q => q !== h && q.d == null && q.x > L.x && q.x < R.x)) continue;
+        h.d = L.d; h.down = L.down; h.guess = true; } }
     const grp = []; for (const hd of inBar.filter(h => h.d != null)){ const g = [...grp].reverse().find(q => !!q.down === !!hd.down && [q, ...(q.ch || [])].some(c => Math.abs(hd.x - c.x) < s * 0.7 || second(hd, c))); if (g){
         // (the head nearest the beams or flags reads the stem best: the lowest one of a chord whose stem goes down, the highest when it goes up)
         if (g.d !== hd.d){ const mem = [...(g.ch || []), g, hd], tip = mem.reduce((a, b) => (hd.down ? b.y > a.y : b.y < a.y) ? b : a);
@@ -2346,6 +2354,8 @@ function finalizeLine(m, k, L, key, clef, full, n){
   const sy = m.systems[k], aiBars = (L && Array.isArray(L.bars)) ? L.bars : [];
   let pb = null, pbBass = null; try { pb = pageBars(m, k, clef); if (sy.staves.length > 1) pbBass = pageBars(m, k, 'bass', sy.staves.length - 1); } catch(e){ console.warn('page check failed', e); }
   if (!pb) return { bars: aiBars, ok: aiBars.map(() => false) };
+  // a note given its length only by its neighbours stays only where it makes the bar add up exactly
+  for (const arr of [pb, pbBass]) (arr || []).forEach(it => { if (!it || !it.some(o => o.h && o.h.guess)) return; if (Math.abs(it.reduce((a, o) => a + o.d, 0) - full) < 0.02) return; for (let i = it.length - 1; i >= 0; i--) if (it[i].h && it[i].h.guess) it.splice(i, 1); });
   const nb = pb.length, bars = [], ok = [];
   // a bar that ends with a repeat sign (a 1st ending) may be short: with the upbeat it makes a whole bar
   let rpS = []; try { rpS = pageRepeats(m, k); } catch(e){}
