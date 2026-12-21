@@ -102,6 +102,11 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--G);outline-offset:2
 #ck #ckRe:not(:disabled){background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #ck .dbt{position:absolute;z-index:2;border:3px solid #e0322b;background:rgba(224,50,43,.10);border-radius:8px;padding:0;cursor:pointer}#ck .dbt.ok{border-color:#2f9e44;background:rgba(47,158,68,.08)}#ck.pen .dbt{pointer-events:none}
 #ckNote .btn{min-height:34px;padding:0 12px;margin-left:6px}
+#ck .btn.cpy svg,.bar .btn.cpy svg{width:20px;height:20px;margin-right:6px;flex:none}#ckPaste,#ckCopyX{display:none}#ck.copy #ckPaste,#ck.copy #ckCopyX{display:inline-flex}#ck.copy #ckPen,#ck.copy #ckUndo,#ck.copy #ckRe,#ck.copy #ckCopy,#ck.copy #ckSave,#ck.copy #ckClose{display:none}
+#ck.copy #ckPic{outline:3px dashed #1c6dd0;outline-offset:-3px}#ck.copy #ckScore{outline:none}#ck.copy #ckInkS{pointer-events:none}#ck.copy #ckHint{background:#eef5ff;color:#123e78}
+#ck .pst{position:absolute;z-index:2;border:3px solid #1c6dd0;background:rgba(28,109,208,.08);border-radius:8px;pointer-events:none}
+#ckClip{padding:6px 12px;background:#eef5ff;color:#123e78;font-size:15px;border-bottom:2px solid var(--line);display:flex;gap:12px;align-items:center;flex-wrap:wrap;max-height:34vh;overflow:auto}#ckClip[hidden]{display:none}#ckClip img{max-height:24vh;max-width:100%;border:2px solid #1c6dd0;border-radius:6px;background:#fff}#ckClip p{margin:0;flex:1;min-width:220px}
+@media (max-width:760px){.bar .btn.cpy span{font-size:13px}.bar .btn.cpy svg{margin-right:3px}#ckClip{font-size:13px;max-height:26vh;padding:4px 8px}#ckClip img{max-height:12vh}#ckClip p{min-width:0}}
 #ckHint{padding:6px 12px;background:#fff4f3;color:#8a1c17;font-size:15px;border-bottom:2px solid var(--line)}#ckHint[hidden]{display:none}
 #ckEd{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;border-top:2px solid var(--line);background:var(--card)}#ckEd[hidden]{display:none}#ckEd b{min-width:48px;font-size:18px}#ckEd .btn{min-height:44px}#ckEd .btn[aria-pressed=true]{background:var(--acc);color:#fff}
 #om{position:fixed;inset:0;z-index:50;background:rgb(10 12 30/.45);display:grid;place-items:center;padding:16px}
@@ -172,8 +177,9 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--G);outline-offset:2
 </main>
 
 <div id="ck" hidden role="dialog" aria-label="Check the notes">
-  <header><h2>Check the notes</h2><span id="ckNote"></span><span class="sp"></span><button class="btn pen" id="ckPen" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/></svg>Mark what is wrong</button><button class="btn" id="ckUndo" hidden>Undo mark</button><button class="btn pri" id="ckRe" disabled>Read again</button><button class="btn" id="ckClose">Close</button><button class="btn pri" id="ckSave" disabled>Keep my fixes</button></header>
+  <header><h2>Check the notes</h2><span id="ckNote"></span><span class="sp"></span><button class="btn pen" id="ckPen" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/></svg>Mark what is wrong</button><button class="btn cpy" id="ckCopy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/></svg>Copy from original</button><button class="btn pri" id="ckPaste" disabled>Paste into my score</button><button class="btn" id="ckCopyX">Cancel</button><button class="btn" id="ckUndo" hidden>Undo mark</button><button class="btn pri" id="ckRe" disabled>Read again</button><button class="btn" id="ckClose">Close</button><button class="btn pri" id="ckSave" disabled>Keep my fixes</button></header>
   <div id="ckHint" hidden>Draw around the wrong notes, on your photo or on the app's score. Then tap <b>Read again</b>.</div>
+  <div id="ckClip" hidden></div>
   <div class="ckb"><div id="ckPic"><div class="zm"><button class="btn" id="ckZout" aria-label="Smaller photo">−</button><button class="btn" id="ckZin" aria-label="Bigger photo">+</button></div><span class="cklab">Your photo</span><div class="pw"><img id="ckPicImg" alt="Your photo of the score"><canvas id="ckInkP" class="ink"></canvas></div></div><div id="ckScore"><div class="zm"><button class="btn" id="ckSZout" aria-label="Smaller score">−</button><button class="btn" id="ckSZin" aria-label="Bigger score">+</button></div><span class="cklab">What the app read</span><div class="pw"><div id="ckScoreIn"></div><canvas id="ckInkS" class="ink"></canvas></div></div></div>
   <div id="ckEd" hidden><b id="ckWhat"></b>
     <button class="btn np" data-k="up" aria-label="One step higher">▲ Higher</button><button class="btn np" data-k="down" aria-label="One step lower">▼ Lower</button>
@@ -187,7 +193,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--G);outline-offset:2
     <button class="btn" id="back" aria-label="Back to the song list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="ttl"><h1 id="sTitle">Song</h1><div id="sSub"></div></div>
     <button class="btn play" id="play"><svg viewBox="0 0 24 24" fill="currentColor" id="pIcon"><path d="M7 4.5v15l13-7.5z"/></svg><span class="t" id="pTxt">Play</span></button>
-    <button class="btn" id="ckBtn" hidden aria-label="Check the notes against the photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span class="hide-s">Check notes</span></button><button class="btn" id="shareBtn" hidden aria-label="Share this song with students"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg><span class="hide-s">Share</span></button>
+    <button class="btn cpy" id="cpBtn" hidden aria-label="Copy from original: box bars on your photo and paste them into the score"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/></svg><span>Copy from original</span></button><button class="btn" id="ckBtn" hidden aria-label="Check the notes against the photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span class="hide-s">Check notes</span></button><button class="btn" id="shareBtn" hidden aria-label="Share this song with students"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg><span class="hide-s">Share</span></button>
     <button class="btn" id="openBtn2" aria-label="Open a score"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg><span class="hide-s">Open score</span></button>
     <div class="seg" role="group" aria-label="Speed">
       <button id="spPrac" aria-pressed="false">Practice</button><button id="spSlow" aria-pressed="true">Slow</button><button id="spNorm" aria-pressed="false">Normal</button>
@@ -254,6 +260,7 @@ const store = { get(k, d){ try { const v = localStorage.getItem('gpa-' + k); ret
                 set(k, v){ try { localStorage.setItem('gpa-' + k, JSON.stringify(v)); } catch(e){} } };
 // A shared link can carry the free photo-reading key: …/play-along/#key=AQ.…  It is kept on this device and removed from the address.
 (() => { const k = location.hash.match(/^#key=([\w.~-]{20,})$/); if (k){ store.set('gkey', k[1]); history.replaceState(null, '', location.pathname + location.search); } })();
+const LESSONS = 'lessons';   // what the app learned from the teacher's corrections
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 let SONGS = [], song = null, svgCache = {};
@@ -668,7 +675,7 @@ async function route(){
     if (seq !== routeSeq) return;
   }
   if (!s){ song = null; $('player').hidden = true; $('list').hidden = false; document.title = 'Xylophone Play-Along'; renderMine(); return; }
-  song = s; posBeat = 0; $('shareBtn').hidden = !s.custom; $('ckBtn').hidden = !(s.custom && s.kind !== 'midi'); $('list').hidden = true; $('player').hidden = false; $('panel').hidden = true;
+  song = s; posBeat = 0; $('shareBtn').hidden = !s.custom; $('ckBtn').hidden = !(s.custom && s.kind !== 'midi'); { const en = s.custom && (myList().find(x => x.id === s.id) || tempScores[s.id]); $('cpBtn').hidden = !(en && en.fromPhoto); } $('list').hidden = true; $('player').hidden = false; $('panel').hidden = true;
   $('sTitle').textContent = s.custom ? s.title : `${s.n}. ${s.title}`;
   document.title = $('sTitle').textContent;
   syncSpeed(); updVBar(); showMsg('Press Play. The beat counts you in first.');
@@ -732,10 +739,11 @@ function alertBox(t){ $('levels').insertAdjacentHTML('beforebegin', ''); showMsg
 function myList(){ return store.get('my', []); }
 function renderMine(){
   const L = myList();
-  $('mine').innerHTML = L.length ? '<h2 style="font-size:20px;flex-basis:100%;margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:10px">My scores <button class="btn" data-sync style="font-size:15px">' + SHARE_IC + ' Send all to my other devices</button></h2>' + L.map(e => `<span style="display:inline-flex;align-items:center;gap:4px"><button class="tile on" data-my="${esc(e.id)}"><b style="background:${COL.G};color:#23233a">♪</b><span>${esc(e.title)}</span></button><button class="del" data-share="${esc(e.id)}" aria-label="Share ${esc(e.title)}" title="Share with students">${SHARE_IC}</button><button class="del" data-del="${esc(e.id)}" aria-label="Remove ${esc(e.title)}">×</button></span>`).join('') : '';
+  $('mine').innerHTML = L.length ? '<h2 style="font-size:20px;flex-basis:100%;margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:10px">My scores <button class="btn" data-sync style="font-size:15px">' + SHARE_IC + ' Send all to my other devices</button>' + (store.get(LESSONS, []).length ? '<button class="btn" data-learn style="font-size:15px">What the app learned (' + store.get(LESSONS, []).length + ')</button>' : '') + '</h2>' + L.map(e => `<span style="display:inline-flex;align-items:center;gap:4px"><button class="tile on" data-my="${esc(e.id)}"><b style="background:${COL.G};color:#23233a">♪</b><span>${esc(e.title)}</span></button><button class="del" data-share="${esc(e.id)}" aria-label="Share ${esc(e.title)}" title="Share with students">${SHARE_IC}</button><button class="del" data-del="${esc(e.id)}" aria-label="Remove ${esc(e.title)}">×</button></span>`).join('') : '';
 }
 $('mine').addEventListener('click', e => {
   if (e.target.closest('[data-sync]')) return sendAllScores();
+  if (e.target.closest('[data-learn]')) return showLessons();
   const sh = e.target.closest('[data-share]'); if (sh){ const en = myList().find(x => x.id === sh.dataset.share); if (en) shareScore(en); return; }
   const d = e.target.closest('[data-del]'); if (d){ store.set('my', myList().filter(x => x.id !== d.dataset.del)); renderMine(); return; }
   const t = e.target.closest('[data-my]'); if (t) location.hash = 'my-' + t.dataset.my;
@@ -775,8 +783,9 @@ async function sendAllScores(){
   const L = myList(), out = [];
   for (const e of L){ const o = Object.assign({}, e); try { const pic = await vdb.get('pic-' + e.id); if (pic && pic.size < 4e6){ o._pic = await blobB64(pic); o._picType = pic.type || 'image/png'; } } catch(err){} out.push(o); }
   const okd = {}; for (const h of store.get('okix', [])){ const v = await vdb.get('ok-' + h).catch(() => null); if (v) okd[h] = v; }
+  const fixes = {}; for (const h of store.get('fixix', [])){ const v = await vdb.get('fix-' + h).catch(() => null); if (v) fixes[h] = v; }
   const day = new Date().toISOString().slice(0, 10), name = `my-scores-${day}.playalong.json`;
-  const file = new File([JSON.stringify({ app: 'play-along', v: 1, made: Date.now(), scores: out, confirmed: okd })], name, { type: 'application/json' });
+  const file = new File([JSON.stringify({ app: 'play-along', v: 1, made: Date.now(), scores: out, confirmed: okd, fixes, lessons: store.get(LESSONS, []) })], name, { type: 'application/json' });
   const how = 'On the other device open the play-along page, tap <b>Open score</b>, then <b>Open a music file</b>, and choose this file. All your scores appear there under My scores, with their photos for Check notes.';
   if (navigator.canShare && navigator.canShare({ files: [file] })){
     try { await navigator.share({ files: [file], title: 'My scores', text: 'My play-along scores' }); alertBox('Sent. On the other device: Open score, Open a music file, choose the file.'); return; } catch(err){ if (err && err.name === 'AbortError') return; }
@@ -789,6 +798,9 @@ async function importAllScores(txt){
   const o = JSON.parse(txt); if (!o || o.app !== 'play-along' || !Array.isArray(o.scores)) return false;
   let L = myList(), n = 0;
   if (o.confirmed && typeof o.confirmed === 'object') for (const [h, v] of Object.entries(o.confirmed)) if (v && v.data) await keepConfirmed({ pic: h, title: v.title, kind: v.kind, data: v.data });
+  // corrections and lessons from the other device: merged with this device's own
+  if (o.fixes && typeof o.fixes === 'object') for (const [h, v] of Object.entries(o.fixes)){ if (!v || !v.bars) continue; try { const old = await vdb.get('fix-' + h).catch(() => null); await vdb.set('fix-' + h, { title: v.title, at: Math.max(v.at || 0, old && old.at || 0), bars: Object.assign({}, old && old.bars, v.bars) }); const ix = store.get('fixix', []).filter(x => x !== h); ix.unshift(h); store.set('fixix', ix.slice(0, 200)); } catch(err){} }
+  if (Array.isArray(o.lessons)){ const have = store.get(LESSONS, []), seen = new Set(have.map(l => l.at + '|' + l.bar + '|' + l.staff + '|' + l.pic)); store.set(LESSONS, [...have, ...o.lessons.filter(l => l && !seen.has(l.at + '|' + l.bar + '|' + l.staff + '|' + l.pic))].sort((a, b) => b.at - a.at).slice(0, 600)); }
   for (const e of o.scores){ if (!e || !e.id || !e.data) continue;
     if (e._pic){ try { await vdb.set('pic-' + e.id, new Blob([Uint8Array.from(atob(e._pic), c => c.charCodeAt(0))], { type: e._picType || 'image/png' })); } catch(err){} }
     const c = Object.assign({}, e); delete c._pic; delete c._picType;
@@ -1250,6 +1262,7 @@ function unspread(bmp){
   o.drawImage(bmp, 0, 0, X, bmp.height, 0, 0, X, bmp.height);
   o.drawImage(bmp, X, 0, bmp.width - X, bmp.height, 0, bmp.height, bmp.width - X, bmp.height);
   console.info('photo reading: two pages side by side, read left then right');
+  out.__spread = { X, W0: bmp.width, H0: bmp.height };     // where each page went, so a box drawn on the photo finds its bars
   return out;
 }
 function measureStaves(bmp){
@@ -1506,13 +1519,22 @@ async function gemReadLines(f, signal, progress, marks){
   let markTxt = '';
   if (marks){
     const set = new Set(), mW = m.W, mH = m.H;
+    // (on a two-page photo the right page is read below the left one: a box is moved, or cut in two, to match)
+    const sp = bmp.__spread, B = [];
     for (const bx of marks.boxes || []){
+      if (!sp){ B.push(bx); continue; }
+      const X = sp.X / sp.W0, ow = bmp.width, oh = bmp.height, f = (x, y, right) => [((right ? x - X : x) * sp.W0) / ow, ((y * sp.H0) + (right ? sp.H0 : 0)) / oh];
+      if (bx.x0 < X){ const [a0, b0] = f(bx.x0, bx.y0, false), [a1, b1] = f(Math.min(bx.x1, X), bx.y1, false); B.push({ x0: a0, y0: b0, x1: a1, y1: b1 }); }
+      if (bx.x1 > X){ const [a0, b0] = f(Math.max(bx.x0, X), bx.y0, true), [a1, b1] = f(bx.x1, bx.y1, true); B.push({ x0: a0, y0: b0, x1: a1, y1: b1 }); }
+    }
+    for (const bx of B){
       const x0 = bx.x0 * mW, x1 = bx.x1 * mW, y0 = bx.y0 * mH, y1 = bx.y1 * mH;
       systems.forEach((sy, k) => { const s0 = sy.staves[0], s1 = sy.staves[sy.staves.length - 1], top = s0.top - s0.s * 3, bot = s1.bot + s1.s * 3;
         if (y1 < top || y0 > bot) return;
         s0.barlines.forEach((bl, j) => { const a = j ? s0.barlines[j - 1].x : s0.xl, b = bl.x; if (x1 >= a && x0 <= b) set.add(k + ':' + j); }); });
     }
     let g = 0; systems.forEach((sy, k) => sy.staves[0].barlines.forEach((bl, j) => { if ((marks.bars || []).includes(g)) set.add(k + ':' + j); g++; }));
+    { let g2 = 0; const gi = {}; systems.forEach((sy, k) => sy.staves[0].barlines.forEach((bl, j) => { gi[k + ':' + j] = g2++; })); m.__markedG = [...set].map(t => gi[t]).filter(v => v != null).sort((p, q) => p - q); }
     if (set.size){ m.__marked = set; markTxt = '\nIMPORTANT: a teacher compared an earlier reading with this page and marked these bars as WRONG: ' + [...set].map(t => { const [k, j] = t.split(':').map(Number); return 'line ' + (k + 1) + ' bar ' + (j + 1); }).join(', ') + '. Read those bars again very slowly, note by note: every pitch from its line or space, every length from its beams, flags and dots, and every rest. Do not copy the earlier reading.'; }
   }
   readProg(16, 'Getting ' + n + ' line' + (n > 1 ? 's' : '') + ' ready to send…');
@@ -1601,7 +1623,7 @@ async function gemReadLines(f, signal, progress, marks){
   out.lineModels = [res.m];
   window.__lastRead = JSON.parse(JSON.stringify(out));
   out.unchecked = checks.reduce((a, c) => a + c.ok.filter(x => !x).length, 0);
-  out.marked = m.__marked ? m.__marked.size : 0; out.reread = bars.filter(b => b && b.reread).length; out.readerAnswered = res.m !== 'page only';
+  out.marked = m.__marked ? m.__marked.size : 0; out.reread = bars.filter(b => b && b.reread).length; out.readerAnswered = res.m !== 'page only'; out.markedG = m.__markedG || [];
   return out;
 }
 // ---- Note heads: check the reader's pitches against the page itself ----
@@ -1756,11 +1778,11 @@ function findHeads1(m, st, second){
     for (let y = 0; y < lh; y++) for (let x = 0; x < lw; x++){ const i = y * lw + x; if (!LD[i]) continue; let v = x && y ? LD[i] : 0; if (x && y){ v = Math.min(v, LD[i - 1] + 1, LD[i - lw] + 1, LD[i - lw - 1] + 1.4); if (x < lw - 1) v = Math.min(v, LD[i - lw + 1] + 1.4); } LD[i] = v; }
     for (let y = lh - 1; y >= 0; y--) for (let x = lw - 1; x >= 0; x--){ const i = y * lw + x; if (!LD[i]) continue; let v = LD[i]; if (x === lw - 1 || y === lh - 1) v = 0; else { v = Math.min(v, LD[i + 1] + 1, LD[i + lw] + 1, LD[i + lw + 1] + 1.4); if (x > 0) v = Math.min(v, LD[i + lw - 1] + 1.4); } LD[i] = v; }
     const DD = i => { const x = i % w - bx0, y = ((i / w) | 0) - by0; return x >= 0 && y >= 0 && x < lw && y < lh ? LD[y * lw + x] : 0; };
-    const seen = new Set(), parts = [];
-    for (let y = b.miny; y <= b.maxy; y++) for (let x = b.minx; x <= b.maxx; x++){ const i = y * w + x; if (lab[i] !== bi + 1 || DD(i) < deep || seen.has(i)) continue;
+    const cores = dv => { const seen = new Set(), parts = [];
+    for (let y = b.miny; y <= b.maxy; y++) for (let x = b.minx; x <= b.maxx; x++){ const i = y * w + x; if (lab[i] !== bi + 1 || DD(i) < dv || seen.has(i)) continue;
       const q = [i], pp = { minx: x, maxx: x, miny: y, maxy: y }; seen.add(i);
       while (q.length){ const j = q.pop(), jx = j % w, jy = (j / w) | 0; pp.minx = Math.min(pp.minx, jx); pp.maxx = Math.max(pp.maxx, jx); pp.miny = Math.min(pp.miny, jy); pp.maxy = Math.max(pp.maxy, jy);
-        for (const k of [j - 1, j + 1, j - w, j + w]) if (k >= 0 && k < w * h && !seen.has(k) && lab[k] === bi + 1 && DD(k) >= deep && Math.abs((k % w) - jx) <= 1){ seen.add(k); q.push(k); } }
+        for (const k of [j - 1, j + 1, j - w, j + w]) if (k >= 0 && k < w * h && !seen.has(k) && lab[k] === bi + 1 && DD(k) >= dv && Math.abs((k % w) - jx) <= 1){ seen.add(k); q.push(k); } }
       parts.push(pp); }
     // (a core one pixel wide is the thick joint of a sign's stroke and crossbar, such as a natural squeezed against the head: not a head)
     if (parts.some(pp => pp.maxx - pp.minx >= 1)) for (let pi = parts.length - 1; pi >= 0; pi--) if (parts[pi].maxx === parts[pi].minx) parts.splice(pi, 1);
@@ -1769,8 +1791,20 @@ function findHeads1(m, st, second){
       if (pw > s * 1.3 && pw <= s * 2.6 && pp.maxy - pp.miny + 1 < s * 0.9){ const mid = Math.round((pp.minx + pp.maxx) / 2);
         parts.splice(pi, 1, { minx: pp.minx, maxx: mid - 1, miny: pp.miny, maxy: pp.maxy, half: 1, cut: mid }, { minx: mid, maxx: pp.maxx, miny: pp.miny, maxy: pp.maxy, half: 2, cut: mid }); } }
     const heads2 = parts.map(pp => { const nb = { n: 0, sx: 0, sy: 0, minx: 1e9, maxx: -1, miny: 1e9, maxy: -1 };
-      for (let y = Math.max(b.miny, Math.floor(pp.miny - grow)); y <= Math.min(b.maxy, pp.maxy + grow); y++) for (let x = Math.max(b.minx, pp.half === 2 ? pp.cut : -1e9, Math.floor(pp.minx - grow)); x <= Math.min(b.maxx, pp.half === 1 ? pp.cut - 1 : 1e9, pp.maxx + grow); x++) if (lab[y * w + x] === bi + 1 && (!pp.half || DD(y * w + x) > 0.5)){ nb.n++; nb.sx += x; nb.sy += y; nb.minx = Math.min(nb.minx, x); nb.maxx = Math.max(nb.maxx, x); nb.miny = Math.min(nb.miny, y); nb.maxy = Math.max(nb.maxy, y); }
+      for (let y = Math.max(b.miny, Math.floor(pp.miny - dv)); y <= Math.min(b.maxy, pp.maxy + dv); y++) for (let x = Math.max(b.minx, pp.half === 2 ? pp.cut : -1e9, Math.floor(pp.minx - dv)); x <= Math.min(b.maxx, pp.half === 1 ? pp.cut - 1 : 1e9, pp.maxx + dv); x++) if (lab[y * w + x] === bi + 1 && (!pp.half || DD(y * w + x) > 0.5)){ nb.n++; nb.sx += x; nb.sy += y; nb.minx = Math.min(nb.minx, x); nb.maxx = Math.max(nb.maxx, x); nb.miny = Math.min(nb.miny, y); nb.maxy = Math.max(nb.maxy, y); }
       return nb; }).filter(nb => nb.n && nb.maxx - nb.minx + 1 >= s * 0.6 && nb.maxx - nb.minx + 1 <= s * 1.3 && nb.maxy - nb.miny + 1 >= s * 0.5 && nb.maxy - nb.miny + 1 <= s * 1.05);
+    return { parts, heads2 }; };
+    // (a head pressed against its natural or sharp makes one core too wide for a head: look deeper, where only the head stays thick)
+    let { parts, heads2 } = cores(deep);
+    // (a core inside a beam, or two beams run together: the ink goes on past both sides of it in most of its rows)
+    const inBeam = nb => { const onL = y => [0,1,2,3,4].some(i => Math.abs(y0 + y - (st.top + i * s)) <= Math.max(1.5, s * 0.14)); let thru = 0, best = 0;
+      // (rows of one thick band only: a ledger line with a sign beside the head is too thin to count)
+      for (let y = Math.max(0, Math.round(nb.miny - s * 0.3)); y <= Math.min(h - 1, nb.maxy + s * 0.3); y++){ if (onL(y)) continue; let l = Math.round((nb.minx + nb.maxx) / 2), r = l; let ok = false;
+        if (a[y * w + l]){ while (l > 0 && a[y * w + l - 1]) l--; while (r < w - 1 && a[y * w + r + 1]) r++; ok = r - l + 1 >= s * 2.8 && Math.max(nb.minx - l, r - nb.maxx) >= s * 1.8; }
+        thru = ok ? thru + 1 : 0; best = Math.max(best, thru); }
+      return best >= Math.max(3, s * 0.4); };
+    heads2 = heads2.filter(nb => !inBeam(nb));
+    if (!heads2.length && parts.some(pp => pp.maxx - pp.minx + 1 > s * 1.0)) for (const dv of [deep + 1, deep + 2]){ if (dv > s * 0.6) break; const r2 = cores(dv); if (r2.heads2.length === 1){ ({ parts, heads2 } = r2); break; } }
     if (window.__dbgDeep) window.__dbgDeep.push({ x: x0 + b.minx, y: y0 + b.miny, bw, bh, parts, heads2, deep, thr });
     if (heads2.length){ Object.assign(b, heads2[0]); for (const nb of heads2.slice(1)) blobs.push(nb); }
   }
@@ -1800,8 +1834,8 @@ function findHeads1(m, st, second){
   const inBand = b => { if (b.hollow) return false; const cx = Math.round(b.x - x0), cy = Math.round(b.y - y0);
     let long = 0;
     for (const dy of [-0.3, -0.15, 0, 0.15, 0.3].map(f => Math.round(s * f))){ const yy = cy + dy; if (yy < 0 || yy >= h || lineYs.some(ly => Math.abs(yy - ly) <= Math.max(2, s * 0.15))) continue;
-      if (!a[yy * w + cx]) continue; let l = cx, r = cx; while (l > 0 && a[yy * w + l - 1]) l--; while (r < w - 1 && a[yy * w + r + 1]) r++; if (r - l + 1 > s * 3.2) long++; }
-    return long >= 4; };   // (a ledger line is thin: it crosses only a row or two of these)
+      if (!a[yy * w + cx]) continue; let l = cx, r = cx; while (l > 0 && a[yy * w + l - 1]) l--; while (r < w - 1 && a[yy * w + r + 1]) r++; if (r - l + 1 > s * 2.6) long++; }
+    return long >= 3; };   // (a ledger line is thin: it crosses only a row or two of these)
   return heads.filter(b => !inBand(b) && b.n >= med * 0.4 && b.n <= med * 3 && !(b.hollow && b.w < s * 0.5) && !(b.h > s * 1.0 && !closedHole(b)) && !(b.w > s * 1.3 && !closedHole(b)) && !(!b.hollow && b.w < s * 0.6 && b.h > s * 0.8) && !(!b.hollow && b.h < s * 0.42 && b.w > b.h * 2.2)).sort((p, q2) => p.x - q2.x);   // (a flat sliver is a short beam, not a head)
 }
 function headBeats(m, st, hd){
@@ -1941,7 +1975,7 @@ function headBeats(m, st, hd){
       // between two staff lines, but its curve carries on just above or below)
       let halo = 0; const R2 = Math.max(3, Math.round(s * 0.3));
       for (let yy = y0 - R2; yy <= y1 + R2; yy++){ if (lineRow(yy)) continue; for (let xx = x0 - R2; xx <= x1 + R2; xx++){ if (xx >= x0 - 1 && xx <= x1 + 1 && yy >= y0 - 1 && yy <= y1 + 1) continue; if (xx < hd.x + s * 0.75) continue; if (D(xx, yy)) halo++; } }
-      out.push({ x0, x1, y0, y1, n, bw: x1 - x0 + 1, bh: y1 - y0 + 1, cut: todo.length > 0 || crosses || halo >= 2, waist: mid <= sideMax * 0.75 });
+      out.push({ x0, x1, y0, y1, n, bw: x1 - x0 + 1, bh: y1 - y0 + 1, cut: todo.length > 0 || crosses || halo >= 2, crosses, waist: mid <= sideMax * 0.75 });
     }
     return out.sort((p, q) => p.x0 - q.x0);
   };
@@ -1962,7 +1996,9 @@ function headBeats(m, st, hd){
   // (the edge of the next note's head, a little higher or lower and close by in a small picture, is no dot either)
   // (a round dot of its own beside the head, at the head's height, is still a dot)
   const ownDot = dotBlobs().some(b => b.x0 >= hd.x + s * 0.9 && b.bw >= s * 0.4 && b.bw <= s * 0.9 && b.bh <= s * 0.7 && Math.abs((b.y0 + b.y1) / 2 - hd.y) < s * 0.4 && b.n >= s * s * 0.15);
-  const bigNear = !ownDot && dotBlobs().some(b => b.x0 < hd.x + s * 1.7 && Math.abs((b.y0 + b.y1) / 2 - hd.y) < s * 0.8 && b.n > s * s * 0.45 && b.bw >= s * 0.8);
+  // (the middle of the next note's natural or sharp, cut off by the staff lines, looks like a dot: but its strokes carry on across the lines)
+  const signNear = !ownDot && dotBlobs().some(b => b.crosses && b.x0 < hd.x + s * 1.8 && Math.abs((b.y0 + b.y1) / 2 - hd.y) < s * 0.6);
+  const bigNear = signNear || !ownDot && dotBlobs().some(b => b.x0 < hd.x + s * 1.7 && Math.abs((b.y0 + b.y1) / 2 - hd.y) < s * 0.8 && b.n > s * s * 0.45 && b.bw >= s * 0.8);
   if (dot >= s * s * 0.06 && dot <= s * s * 0.45 && other < s * 0.5 && !tallNear && !bigNear && dotKind() !== 'flag'){ beats *= ndots >= 2 ? 1.75 : 1.5; hd.dotEnd = dotEnd || hd.x + s * 1.7; }
   else if (ndots && (roundDot || dotKind() !== 'flag')){ beats *= ndots >= 2 ? 1.75 : 1.5; hd.dotEnd = dotEnd; }     // (hand-written fonts set the dot further out)
   return beats;
@@ -2186,7 +2222,16 @@ function staffClefs(m, k, si){
   const { W, H, dark } = m, s = st.s, out = { start: null, changes: [] };
   try { out.start = pageClef(m, k, si); } catch(e){}
   // (a brace or a bar number box can spoil that look: the clef's own outline after the start line decides then)
-  if (!out.start) try { const ks = st.__ks || (st.__ks = keyScan(m, st)), c = ks.clefBox;
+  if (!out.start) try { const ks = st.__ks || (st.__ks = keyScan(m, st)); let c = ks.clefBox;
+    // (a clef run together with the beams after it makes one wide mark: measure only the clef's own columns)
+    // (the system's start line, as tall as the staff and more, is left out; staff lines count only where the clef crosses them)
+    if (c && c.b - c.a + 1 > s * 3.4){ let lo = 1e9, hi = -1, x0 = -1; const ya = Math.max(0, Math.round(st.top - s * 3)), yb = Math.min(H - 1, Math.round(st.bot + s * 3));
+      const onLine = y => [0, 1, 2, 3, 4].some(i => Math.abs(y - (st.top + i * s)) <= Math.max(1.5, s * 0.14));
+      for (let x = c.a; x <= c.b && (x0 < 0 || x <= x0 + s * 2.8); x++){ let run = 0, best = 0; for (let y = ya; y <= yb; y++){ if (dark[y * W + x]){ run++; best = Math.max(best, run); } else run = 0; }
+        if (best >= st.bot - st.top + s * 0.5) continue;
+        for (let y = ya; y <= yb; y++){ if (!dark[y * W + x]) continue; let e = y; while (e < yb && dark[(e + 1) * W + x]) e++;
+          if (!(e - y + 1 <= Math.max(4, s * 0.32) && onLine((y + e) / 2))){ if (x0 < 0) x0 = x; lo = Math.min(lo, y); hi = Math.max(hi, e); } y = e; } }
+      c = hi >= 0 ? { a: x0, b: Math.round(x0 + s * 2.8), lo, hi } : null; }
     if (c && c.lo < st.top - st.s * 0.4 && c.hi > st.bot + st.s * 0.4) out.start = 'treble';
     else if (c && c.lo >= st.top - st.s * 0.6 && c.hi <= st.top + st.s * 3.5 && c.hi >= st.top + st.s * 1.6) out.start = 'bass'; } catch(e){}
   const lineRow = y => [0, 1, 2, 3, 4].some(i => Math.abs(y - (st.top + i * s)) <= Math.max(1.5, s * 0.14));
@@ -2470,7 +2515,7 @@ function checkPitches(m, k, L, key, clef){
 }
 window.__paRead = { deskew, pageClef, unspread, pageBars, pageRepeats, pageKey, keyScan, pageAcc, findHeads1, loadBitmap, measureStaves, cropLine, findHeads, headPitch, checkPitches, headBeats, findRests, staffClefs };   // for testing the line finder
 async function gemRead(f, signal, marks){
-  try { const lr = await gemReadLines(f, signal, null, marks); if (lr && marks) window.__lastMarks = { marked: lr.marked, reread: lr.reread, answered: lr.readerAnswered }; if (lr){ store.set('gmodel', lr.lineModels.join(',')); return fromBars(lr); } }
+  try { const lr = await gemReadLines(f, signal, null, marks); if (lr && marks) window.__lastMarks = { marked: lr.marked, reread: lr.reread, answered: lr.readerAnswered, mis: lr.markedG }; if (lr){ store.set('gmodel', lr.lineModels.join(',')); return fromBars(lr); } }
   catch(e){ if (signal.aborted) throw e; console.warn('line reading failed, reading the whole page', e); }
   // Ask several free Google models at once and take the best answer that arrives in time.
   // Google's free service is often "busy" (503) for a few seconds, so each model retries a few times.
@@ -2702,13 +2747,13 @@ async function photoChosen(f){
     if (ctl.signal.aborted || photoCtl !== ctl) return;           // Stop was tapped: nothing more happens
     photoCtl = null; readProg(100, 'Done');
     if (!r || r.error || !Array.isArray(r.notes) || !r.notes.length) return fail('No music was found in this picture. Take the photo straight on, in good light, with the whole line of music in the frame.');
-    const xml = jsonToMusicXML(r);
+    const fx = await applyFixes(pich, jsonToMusicXML(r)), xml = fx.xml;
     URL.revokeObjectURL(url); $('om').hidden = true;
     const title = String(r.title || '').trim() || baseTitle || 'Photo score ' + new Date().toLocaleDateString();
     const id = Date.now().toString(36);
     await vdb.set('pic-' + id, pic).catch(() => {});
     saveEntry({ id, title, kind: 'xml', data: xml, fromPhoto: true, pic: pich });
-    setTimeout(() => openCheck(id), 600);
+    setTimeout(() => { openCheck(id).then(() => { if (fx.n) $('ckNote').textContent = fx.n + ' bar' + (fx.n > 1 ? 's use' : ' uses') + ' the corrections you made before for this picture.'; }); }, 600);
   } catch (e) {
     clearInterval(tick); photoCtl = null;
     const c = e && e.code;
@@ -3275,7 +3320,8 @@ async function openCheck(id){
   $('ckScore').querySelector('.cklab').textContent = ms ? 'What the app plays' : 'What the app read';
   const dl = (e.doubt || []).filter(b => !b.ok).length;
   $('ckNote').textContent = (e.by === 'reader' && e.warn && e.warn.length ? e.warn.join(' ') + ' ' : '') + (e.by === 'reader' ? (dl ? 'The score reader is not sure of ' + dl + ' bar' + (dl > 1 ? 's' : '') + ', marked red. Tap a red bar, compare it with your photo, then confirm it or fix its notes.' : 'The score reader agreed on every bar. Still compare with your photo; tap a note to fix it.') + ' (Uses homr, https://github.com/liebharc/homr)' : ms ? 'Pages drawn by MuseScore itself, beside what the app plays.' : pic ? 'Compare with your photo, bar by bar. Tap a wrong note to fix it.' : 'Tap a wrong note to fix it.');
-  $('ck').hidden = false; ckEdit(null); ckInk.strokes = []; ckPen(false); $('ckPen').hidden = !e.fromPhoto; $('ckRe').hidden = !e.fromPhoto;
+  $('ck').hidden = false; ckEdit(null); ckInk.strokes = []; ck.copy = false; $('ck').classList.remove('copy'); ckPen(false); $('ckPen').hidden = !e.fromPhoto; $('ckRe').hidden = !e.fromPhoto;
+  $('ckCopy').hidden = !(e.fromPhoto && pic); $('ckClip').hidden = true; ck.before = ckSnap(ck.doc); ck.pasted = null;
   // a photo reading can be confirmed as it is: it is then kept for this picture
   $('ckSave').textContent = e.fromPhoto ? (e.checked ? 'Confirmed ✓' : 'It is right, keep it') : 'Keep my fixes'; $('ckSave').disabled = !e.fromPhoto;
   await ckRender(); ckSizeInk();
@@ -3322,7 +3368,7 @@ async function ckRender(){
     if (x && g) map.push({ x, g });
   }))); }));
   ck.map = map;
-  ckDoubts(osmd);
+  ckDoubts(osmd); ckPastedBoxes(osmd);
   if (ck.sel){ const m = map.find(o => o.x.el === ck.sel.el); if (m){ ck.sel = m.x; m.g.classList.add('cksel'); } else ckEdit(null); }
 }
 // bars the score reader was not sure of: a red box with the reason; the teacher taps it, compares with the photo and confirms
@@ -3412,11 +3458,14 @@ $('ckClose').onclick = () => { $('ck').hidden = true; ckPen(false); };
 const ckInk = { strokes: [], cur: null };
 function ckPen(on){
   $('ck').classList.toggle('pen', !!on); $('ckPen').setAttribute('aria-pressed', !!on); $('ckHint').hidden = !on;
+  if (on) $('ckHint').innerHTML = 'Draw around the wrong notes, on your photo or on the app\'s score. Then tap <b>Read again</b>.';
   if (on){ ckEdit(null); ckSizeInk(); }
 }
 function ckSizeInk(){
   for (const [cv, box] of [[$('ckInkP'), $('ckPicImg')], [$('ckInkS'), $('ckScoreIn')]]){
-    const r = box.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+    const r = box.getBoundingClientRect(), d = window.devicePixelRatio || 1, pr = cv.parentNode.getBoundingClientRect();
+    // (the canvas lies exactly over the picture, so a mark or a box drawn on it is where it looks)
+    cv.style.left = (r.left - pr.left + cv.parentNode.scrollLeft) + 'px'; cv.style.top = (r.top - pr.top + cv.parentNode.scrollTop) + 'px';
     cv.style.width = r.width + 'px'; cv.style.height = r.height + 'px'; cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d);
   }
   ckDrawInk();
@@ -3424,15 +3473,23 @@ function ckSizeInk(){
 function ckDrawInk(){
   for (const [cv, side] of [[$('ckInkP'), 'p'], [$('ckInkS'), 's']]){
     const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = 'rgba(224,50,43,.85)'; g.lineWidth = Math.max(3, cv.width / 160);
-    for (const st of [...ckInk.strokes, ckInk.cur].filter(q => q && q.side === side)){ g.beginPath(); st.pts.forEach(([x, y], i) => i ? g.lineTo(x * cv.width, y * cv.height) : g.moveTo(x * cv.width, y * cv.height)); g.stroke(); }
+    for (const st of [...ckInk.strokes, ckInk.cur].filter(q => q && q.side === side)){
+      if (st.rect){ const [[ax, ay], [bx, by]] = st.pts, x = Math.min(ax, bx) * cv.width, y = Math.min(ay, by) * cv.height, w = Math.abs(bx - ax) * cv.width, h = Math.abs(by - ay) * cv.height;
+        g.save(); g.fillStyle = 'rgba(28,109,208,.12)'; g.fillRect(x, y, w, h); g.strokeStyle = '#1c6dd0'; g.setLineDash([g.lineWidth * 3, g.lineWidth * 2]); g.strokeRect(x, y, w, h); g.restore(); continue; }
+      g.beginPath(); st.pts.forEach(([x, y], i) => i ? g.lineTo(x * cv.width, y * cv.height) : g.moveTo(x * cv.width, y * cv.height)); g.stroke(); }
   }
+  $('ckPaste').disabled = !ckInk.strokes.some(q => q.rect);
   $('ckUndo').hidden = !ckInk.strokes.length; $('ckRe').disabled = !ckInk.strokes.length || !ck || !ck.e.fromPhoto;
 }
 for (const [cv, side] of [['ckInkP', 'p'], ['ckInkS', 's']]){
   const el = $(cv), at = ev => { const r = el.getBoundingClientRect(); return [Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height))]; };
-  el.addEventListener('pointerdown', ev => { if (!$('ck').classList.contains('pen')) return; ev.preventDefault(); el.setPointerCapture(ev.pointerId); ckInk.cur = { side, pts: [at(ev)] }; ckDrawInk(); });
-  el.addEventListener('pointermove', ev => { if (!ckInk.cur) return; ev.preventDefault(); ckInk.cur.pts.push(at(ev)); ckDrawInk(); });
-  const end = () => { if (!ckInk.cur) return; if (ckInk.cur.pts.length) ckInk.strokes.push(ckInk.cur); ckInk.cur = null; ckDrawInk(); };
+  el.addEventListener('pointerdown', ev => { if (!$('ck').classList.contains('pen')) return; if (ck && ck.copy && side !== 'p') return; ev.preventDefault(); el.setPointerCapture(ev.pointerId);
+    const a = at(ev); ckInk.cur = ck && ck.copy ? { side, rect: true, pts: [a, a.slice()] } : { side, pts: [a] }; ckDrawInk(); });
+  el.addEventListener('pointermove', ev => { if (!ckInk.cur) return; ev.preventDefault(); if (ckInk.cur.rect) ckInk.cur.pts[1] = at(ev); else ckInk.cur.pts.push(at(ev)); ckDrawInk(); });
+  const end = () => { if (!ckInk.cur) return; const c = ckInk.cur; ckInk.cur = null;
+    if (c.rect){ if (Math.abs(c.pts[1][0] - c.pts[0][0]) > 0.01 && Math.abs(c.pts[1][1] - c.pts[0][1]) > 0.005) ckInk.strokes = [c]; }      // one box at a time: a new box replaces the last
+    else if (c.pts.length) ckInk.strokes.push(c);
+    ckDrawInk(); };
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
 }
 $('ckPen').onclick = () => ckPen(!$('ck').classList.contains('pen'));
@@ -3467,7 +3524,9 @@ $('ckRe').onclick = async () => {
     photoCtl = null; $('om').hidden = true;
     if (!r || !Array.isArray(r.notes) || !r.notes.length) throw new Error('nothing');
     const lm = window.__lastMarks || {};
-    const xml = jsonToMusicXML(Object.assign(r, { title: e.title }));
+    let xml = jsonToMusicXML(Object.assign(r, { title: e.title }));
+    // only the bars the teacher marked change: every other bar (and any fix made by hand) stays as it was
+    if (lm.mis && lm.mis.length && ck && ck.id === id){ try { const nd = new DOMParser().parseFromString(xml, 'application/xml'); if (ckSplice(ck.doc, nd, lm.mis)) xml = new XMLSerializer().serializeToString(ck.doc); } catch(err){ console.warn('splice', err); } }
     const L = myList(), ent = L.find(x => x.id === id) || tempScores[id];
     if (ent){ ent.kind = 'xml'; ent.data = xml; if (L.includes(ent)) store.set('my', L); }
     ckInk.strokes = []; await openCheck(id);
@@ -3484,7 +3543,9 @@ $('ckSave').onclick = () => {
   if (!ck) return;
   const xml = new XMLSerializer().serializeToString(ck.doc), L = myList(), e = L.find(x => x.id === ck.id) || tempScores[ck.id];
   if (e){ e.kind = 'xml'; e.data = xml; e.checked = true; if (ck.e && ck.e.doubt) e.doubt = ck.e.doubt; if (L.includes(e)) store.set('my', L); keepConfirmed(e); }
+  const learnt = ckLearn(e || ck.e);
   $('ck').hidden = true; route();
+  learnt.then(n => { if (n) setTimeout(() => alertBox('Saved. The app learned ' + n + ' correction' + (n > 1 ? 's' : '') + ' from you: it uses ' + (n > 1 ? 'them' : 'it') + ' every time this picture is opened, and keeps them as lessons for better reading.'), 700); });
 };
 { // scrolling one side moves the other the same share of the way, so the same bars stay side by side
   let lead = null, tm = 0;
@@ -3497,7 +3558,138 @@ const ckSZoom = f => { const sc = $('ckScore'), fy = sc.scrollTop / Math.max(1, 
 $('ckSZin').onclick = () => ckSZoom(1.4); $('ckSZout').onclick = () => ckSZoom(1 / 1.4);
 $('ckZin').onclick = () => { const z = Math.min(4, +getComputedStyle($('ckPic')).getPropertyValue('--z') * 1.4); $('ckPic').style.setProperty('--z', z); };
 $('ckZout').onclick = () => { const z = Math.max(1, +getComputedStyle($('ckPic')).getPropertyValue('--z') / 1.4); $('ckPic').style.setProperty('--z', z); };
-window.__ck = () => ck; window.__openCheck = openCheck; window.__saveEntry = saveEntry; window.__ckMarks = () => ckMarks(); window.__song = () => song; window.__imp = { mscxToMusicXML, msczToMusicXML, unzip, mxlText };
+/* ---- Copy from original: the teacher drags a box on the photo (a beat, a bar, a line or the whole page); the app reads
+   those bars again and pastes them over its own, shows the copied piece of the photo right above them, and from then on
+   plays them. Every correction is remembered: for this picture (used each time it is opened) and as a lesson for the reader. ---- */
+function ckCopyMode(on){
+  if (!ck) return;
+  ck.copy = !!on; $('ck').classList.toggle('copy', !!on); ckInk.strokes = []; ckInk.cur = null;
+  if (on){ ckEdit(null); $('ck').classList.add('pen'); $('ckHint').hidden = false; $('ckClip').hidden = true;
+    $('ckHint').innerHTML = '<b>Copy from original.</b> Drag a box on <b>your photo</b> around what the app should play: one beat, one bar, a whole line or the whole page. Then tap <b>Paste into my score</b>.'; ckSizeInk(); }
+  else { $('ck').classList.remove('pen'); $('ckHint').hidden = true; ckDrawInk(); }
+}
+function ckClipOf(b){
+  // the boxed piece of the photo, as a picture
+  const im = $('ckPicImg'); if (!im || !im.naturalWidth) return '';
+  const W = im.naturalWidth, H = im.naturalHeight, x = Math.max(0, Math.floor(b.x0 * W)), y = Math.max(0, Math.floor(b.y0 * H)), w = Math.min(W - x, Math.ceil((b.x1 - b.x0) * W)), h = Math.min(H - y, Math.ceil((b.y1 - b.y0) * H));
+  if (w < 4 || h < 4) return '';
+  const k = Math.min(1, 1600 / w), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, x, y, w, h, 0, 0, c.width, c.height);
+  try { return c.toDataURL('image/jpeg', 0.85); } catch(err){ return ''; }
+}
+function spliceMeasure(doc, old, neu){
+  // the notes of one bar replaced by another reading's (the bar's own clef, key and time stay)
+  const keep = t => t === 'attributes' || t === 'print';
+  [...old.children].forEach(c => { if (!keep(c.tagName)) c.remove(); });
+  for (const c of neu.children){ if (keep(c.tagName)) continue; old.appendChild(doc.importNode(c, true)); }
+}
+function ckSplice(doc, nd, mis){
+  const P = [...doc.querySelectorAll('part')], Q = [...nd.querySelectorAll('part')]; let n = 0;
+  P.forEach((p, pi) => { const q = Q[pi]; if (!q) return; const A = [...p.querySelectorAll(':scope > measure')], B = [...q.querySelectorAll(':scope > measure')];
+    for (const mi of mis) if (A[mi] && B[mi]){ spliceMeasure(doc, A[mi], B[mi]); n++; } });
+  return n;
+}
+function measStaves(ms){
+  // the notes of one bar, staff by staff, as text (pitch as sounding, with the key's sharps and flats)
+  const out = {};
+  for (const n of ms.querySelectorAll(':scope > note')){
+    if (n.querySelector(':scope > grace')) continue;
+    const st = n.querySelector(':scope > staff')?.textContent || '1', p = n.querySelector(':scope > pitch'), t = n.querySelector(':scope > type')?.textContent || '', dots = '.'.repeat(n.querySelectorAll(':scope > dot').length), ch = n.querySelector(':scope > chord') ? '+' : '';
+    let w = 'rest'; if (p){ const al = +(p.querySelector('alter')?.textContent || 0); w = p.querySelector('step').textContent + (al > 0 ? '#'.repeat(al) : al < 0 ? 'b'.repeat(-al) : '') + p.querySelector('octave').textContent; }
+    (out[st] = out[st] || []).push(ch + w + '/' + t + dots);
+  }
+  for (const k in out) out[k] = out[k].join(' ');
+  return out;
+}
+function ckSnap(doc){ const o = {}; [...doc.querySelectorAll('part')].forEach((p, pi) => [...p.querySelectorAll(':scope > measure')].forEach((ms, mi) => { o[pi + ':' + mi] = measStaves(ms); })); return o; }
+function ckPastedBoxes(osmd){
+  const pw = $('ckScoreIn').parentNode; pw.querySelectorAll('.pst').forEach(n => n.remove());
+  if (!ck || !ck.pasted || !ck.pasted.mis.length) return;
+  const svg = $('ckScoreIn').querySelector('svg'); if (!svg) return;
+  const sr = svg.getBoundingClientRect(), pr = pw.getBoundingClientRect(), u = 10 * osmd.zoom; let first = null;
+  osmd.GraphicSheet.MeasureList.forEach((row, mi) => { if (!ck.pasted.mis.includes(mi)) return; row.forEach(gm => {
+    if (!gm) return; const ps = gm.PositionAndShape, x = ps.AbsolutePosition.x * u + sr.left - pr.left, y = ps.AbsolutePosition.y * u + sr.top - pr.top;
+    const el = document.createElement('div'); el.className = 'pst';
+    el.style.cssText = `left:${x + ps.BorderLeft * u - 4}px;top:${y + ps.BorderTop * u - 6}px;width:${(ps.BorderRight - ps.BorderLeft) * u + 8}px;height:${(ps.BorderBottom - ps.BorderTop) * u + 12}px`;
+    pw.appendChild(el); if (!first) first = el; }); });
+  if (first && ck.pasted.scroll){ ck.pasted.scroll = false; const sc = $('ckScore'); sc.scrollTop = Math.max(0, first.offsetTop - 40); }
+}
+function ckShowClip(){
+  const c = $('ckClip'), P = ck && ck.pasted; if (!P){ c.hidden = true; return; }
+  const nums = P.mis.map(i => i + 1), span = nums.length > 1 ? 'bars ' + nums[0] + '–' + nums[nums.length - 1] : 'bar ' + nums[0];
+  c.innerHTML = (P.clip ? `<img alt="The part of your photo you copied" src="${P.clip}">` : '') + `<p><b>Copied from your photo</b> and pasted into ${span} (blue boxes). ` +
+    (P.answered && P.reread ? 'The app read these bars again closely. ' : P.answered ? 'The app read these bars again closely and saw them the same way. ' : 'Google\'s reader was busy just now, so the app read these bars from your photo on its own. ') +
+    'Compare them with the copy here. If a note is still different, tap it in the app\'s score and fix it. Then tap <b>Keep my fixes</b>: from then on the app plays exactly this, and it remembers what it got wrong.</p>';
+  c.hidden = false;
+}
+$('ckCopy').onclick = () => ckCopyMode(true);
+$('ckCopyX').onclick = () => ckCopyMode(false);
+$('cpBtn').onclick = async () => { if (!song || !song.custom) return; await openCheck(song.id); if ($('ckCopy').hidden){ $('ckNote').textContent = 'The photo of this score is not kept on this device, so nothing can be copied from it. Open the photo again, or tap a wrong note to fix it.'; return; } ckCopyMode(true); };
+$('ckPaste').onclick = async () => {
+  if (!ck || !ck.copy) return; const box = ckInk.strokes.filter(q => q.rect).pop(); if (!box) return;
+  const id = ck.id, e = ck.e, pic = await vdb.get('pic-' + id).catch(() => null);
+  if (!pic){ $('ckNote').textContent = 'The photo of this score is not kept on this device, so it cannot be copied. Open the photo again.'; return; }
+  const [[ax, ay], [bx, by]] = box.pts, b = { x0: Math.min(ax, bx), x1: Math.max(ax, bx), y0: Math.min(ay, by), y1: Math.max(ay, by) };
+  const clip = ckClipOf(b); ckCopyMode(false);
+  const t0 = Date.now(); Object.assign(readP, { p: 0, ms: 0, label: '', shown: 0 });
+  $('omS').innerHTML = `<h2 id="omT">Copying from your photo…</h2><div class="wait"><div class="ring" role="progressbar" aria-label="Reading progress"><i></i><b>0%</b></div><span id="omW"></span></div><div class="row"><button class="btn" data-o="stop">Stop</button></div>`;
+  $('om').hidden = false;
+  const ctl = photoCtl = new AbortController();
+  const tick = setInterval(() => { if (photoCtl !== ctl){ clearInterval(tick); return; } showProg(); const w = $('omW'); if (w) w.textContent = `${readP.label} ${Math.round((Date.now() - t0) / 1000)} s`; }, 250);
+  try {
+    window.__lastMarks = null;
+    const r = await gemRead(pic, ctl.signal, { boxes: [b] });
+    clearInterval(tick); if (ctl.signal.aborted || photoCtl !== ctl) return;
+    photoCtl = null; $('om').hidden = true;
+    const lm = window.__lastMarks || {};
+    if (!r || !Array.isArray(r.notes) || !r.notes.length) throw new Error('nothing');
+    if (!lm.mis || !lm.mis.length){ $('ckNote').textContent = 'Your box did not touch a line of music. Tap Copy from original and drag the box over the notes themselves.'; return; }
+    const nd = new DOMParser().parseFromString(jsonToMusicXML(Object.assign(r, { title: e.title })), 'application/xml');
+    if (!ckSplice(ck.doc, nd, lm.mis)) throw new Error('nothing pasted');
+    ck.pasted = { mis: lm.mis, clip, answered: lm.answered, reread: lm.reread, scroll: true, at: Date.now() };
+    ck.changed = true; $('ckSave').disabled = false; $('ckSave').textContent = 'Keep my fixes'; $('ckNote').textContent = '';
+    ckShowClip(); await ckRender(); ckSizeInk();
+  } catch(err){
+    clearInterval(tick); if (ctl.signal.aborted) return; photoCtl = null; $('om').hidden = true;
+    $('ckNote').textContent = 'These bars could not be copied just now. Try again, or tap the wrong notes to fix them.';
+  }
+};
+// what the app learned: every bar the teacher changed (by copying from the photo or by hand), before and after
+async function ckLearn(e){
+  if (!ck || !ck.before) return 0;
+  const now = ckSnap(ck.doc), list = [], fixed = {}, P = [...ck.doc.querySelectorAll('part')];
+  for (const [k, after] of Object.entries(now)){ const before = ck.before[k] || {}; const [pi, mi] = k.split(':').map(Number);
+    const staves = new Set([...Object.keys(before), ...Object.keys(after)]); let changed = false;
+    for (const st of staves){ if ((before[st] || '') === (after[st] || '')) continue; changed = true;
+      list.push({ pic: e && e.pic || '', title: e && e.title || '', bar: mi + 1, part: pi + 1, staff: +st, before: before[st] || '', after: after[st] || '', how: ck.pasted && ck.pasted.mis.includes(mi) ? 'copied from the photo' : 'fixed by hand', reader: ck.pasted && ck.pasted.answered ? 'page + Google' : 'page', at: Date.now() }); }
+    if (changed){ const ms = P[pi] && P[pi].querySelectorAll(':scope > measure')[mi]; if (ms) fixed[k] = new XMLSerializer().serializeToString(ms); } }
+  if (!list.length) return 0;
+  store.set(LESSONS, [...list, ...store.get(LESSONS, [])].slice(0, 600));
+  if (e && e.pic){ try { const old = await vdb.get('fix-' + e.pic).catch(() => null); await vdb.set('fix-' + e.pic, { title: e.title, at: Date.now(), bars: Object.assign({}, old && old.bars, fixed) }); const ix = store.get('fixix', []).filter(h => h !== e.pic); ix.unshift(e.pic); store.set('fixix', ix.slice(0, 200)); } catch(err){} }
+  ck.before = now;
+  return list.length;
+}
+async function applyFixes(pich, xml){
+  // a picture the teacher corrected before: its corrected bars are used again, whatever the reader sees this time
+  if (!pich) return { xml, n: 0 };
+  const fx = await vdb.get('fix-' + pich).catch(() => null); if (!fx || !fx.bars) return { xml, n: 0 };
+  try { const doc = new DOMParser().parseFromString(xml, 'application/xml'), P = [...doc.querySelectorAll('part')]; let n = 0;
+    for (const [k, mx] of Object.entries(fx.bars)){ const [pi, mi] = k.split(':').map(Number), old = P[pi] && P[pi].querySelectorAll(':scope > measure')[mi]; if (!old) continue;
+      const neu = new DOMParser().parseFromString(mx, 'application/xml').documentElement; if (!neu || neu.tagName !== 'measure') continue; spliceMeasure(doc, old, neu); n++; }
+    return { xml: n ? new XMLSerializer().serializeToString(doc) : xml, n };
+  } catch(err){ return { xml, n: 0 }; }
+}
+function showLessons(){
+  const L = store.get(LESSONS, []), staffName = l => l.staff > 1 ? 'lower staff' : 'upper staff';
+  const rows = L.slice(0, 60).map(l => `<li><b>${esc(l.title || 'Photo score')}</b>, bar ${l.bar} (${staffName(l)}), ${esc(l.how)}, ${new Date(l.at).toLocaleDateString()}<br><span style="color:var(--soft)">The app read:</span> ${esc(l.before || 'nothing')}<br><span style="color:var(--soft)">Corrected to:</span> ${esc(l.after || 'nothing')}</li>`).join('');
+  $('omS').innerHTML = `<h2 id="omT">What the app learned from you</h2><p>${L.length} correction${L.length === 1 ? '' : 's'} so far. Each picture you corrected is read with your corrections from now on. Save the lessons as a file and send it to the app's maker, so the reader learns to see these bars right by itself.</p><ol style="max-height:46vh;overflow:auto;font-size:14px;line-height:1.45;padding-left:22px">${rows}</ol><div class="row"><button class="btn" data-o="x">Done</button><button class="btn pri" id="lsSave">Save the lessons as a file</button></div>`;
+  $('om').hidden = false;
+  $('lsSave').onclick = () => { const day = new Date().toISOString().slice(0, 10), name = `play-along-lessons-${day}.json`;
+    const file = new File([JSON.stringify({ app: 'play-along', kind: 'lessons', v: 1, made: Date.now(), lessons: L }, null, 1)], name, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: 'Play-along lessons' }).catch(() => {}); return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); };
+}
+window.__vdb = vdb; window.__ck = () => ck; window.__openCheck = openCheck; window.__saveEntry = saveEntry; window.__ckMarks = () => ckMarks(); window.__song = () => song; window.__imp = { mscxToMusicXML, msczToMusicXML, unzip, mxlText };
 $('ckBtn').onclick = () => { if (song && song.custom) openCheck(song.id); };
 
 renderMine();
