@@ -97,8 +97,8 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--G);outline-offset:2
 .cklab{position:sticky;top:6px;float:right;margin:6px 8px 0 0;z-index:2;background:var(--ink);color:var(--bg);font:700 13px Nunito,sans-serif;padding:4px 10px;border-radius:99px;opacity:.85;pointer-events:none}
 @media (orientation:portrait){#ckPic{border-right:0;border-bottom:3px solid var(--line)}}#ckScoreIn{min-height:100%;cursor:pointer}#ckScoreIn .cksel path,#ckScoreIn .cksel ellipse{fill:#e12328!important;stroke:#e12328!important}
 #ck .pw{position:relative}#ck canvas.ink{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:3}
-#ck.pen canvas.ink{pointer-events:auto;touch-action:none;cursor:crosshair}#ck.pen #ckPic,#ck.pen #ckScore{outline:3px dashed #e0322b;outline-offset:-3px}
-#ck .btn.pen svg{width:20px;height:20px;margin-right:6px}#ck .btn.pen[aria-pressed=true]{background:#e0322b;color:#fff;border-color:#e0322b}
+#ck.pen canvas.ink{pointer-events:auto;touch-action:none;cursor:crosshair}#ck.pen #ckPic,#ck.pen #ckScore{outline:3px dashed #1c6dd0;outline-offset:-3px}
+#ck .btn.pen svg{width:20px;height:20px;margin-right:6px}#ck .btn.pen[aria-pressed=true]{background:#1c6dd0;color:#fff;border-color:#1c6dd0}
 #ck #ckRe.ready{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #ck .dbt{position:absolute;z-index:2;border:3px solid #e0322b;background:rgba(224,50,43,.10);border-radius:8px;padding:0;cursor:pointer}#ck .dbt.ok{border-color:#2f9e44;background:rgba(47,158,68,.08)}#ck.pen .dbt{pointer-events:none}
 #ckNote .btn{min-height:34px;padding:0 12px;margin-left:6px}
@@ -117,8 +117,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--G);outline-offset:2
  #ckScore .zm .btn,#ckPic .zm .btn{min-width:32px;min-height:32px;padding:0 6px;font-size:16px;opacity:.85}.cklab{font-size:11px;padding:2px 8px;margin:4px 4px 0 0}
 }
 @media (max-width:440px){#ck header{flex-wrap:wrap;overflow-x:visible}}
-#ck.copy.touch canvas#ckInkP{touch-action:pan-x pan-y pinch-zoom}
-#ckHint{padding:6px 12px;background:#fff4f3;color:#8a1c17;font-size:15px;border-bottom:2px solid var(--line)}#ckHint[hidden]{display:none}
+#ckHint{padding:6px 12px;background:#eef5ff;color:#123e78;font-size:15px;border-bottom:2px solid var(--line)}#ckHint[hidden]{display:none}
 #ckEd{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;border-top:2px solid var(--line);background:var(--card)}#ckEd[hidden]{display:none}#ckEd b{min-width:48px;font-size:18px}#ckEd .btn{min-height:44px}#ckEd .btn[aria-pressed=true]{background:var(--acc);color:#fff}
 #om{position:fixed;inset:0;z-index:50;background:rgb(10 12 30/.45);display:grid;place-items:center;padding:16px}
 #om[hidden]{display:none}
@@ -188,7 +187,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--G);outline-offset:2
 </main>
 
 <div id="ck" hidden role="dialog" aria-label="Check the notes">
-  <header><h2>Check the notes</h2><span id="ckNote"></span><span class="sp"></span><button class="btn pen" id="ckPen" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/></svg><span class="l">Mark what is wrong</span><span class="s">Mark</span></button><button class="btn cpy" id="ckCopy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/></svg><span class="l">Copy from original</span><span class="s">Copy</span></button><button class="btn pri" id="ckPaste" disabled><span class="l">Paste into my score</span><span class="s">Paste</span></button><button class="btn" id="ckCopyX">Cancel</button><button class="btn" id="ckUndo" hidden>Undo mark</button><button class="btn pri" id="ckRe">Read again</button><button class="btn" id="ckClose" aria-label="Close"><span class="l">Close</span><span class="s">✕</span></button><button class="btn pri" id="ckSave" disabled>Keep my fixes</button></header>
+  <header><h2>Check the notes</h2><span id="ckNote"></span><span class="sp"></span><button class="btn pen" id="ckPen" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/></svg><span class="l">Mark what is wrong</span><span class="s">Mark</span></button><button class="btn cpy" id="ckCopy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/></svg><span class="l">Copy from original</span><span class="s">Copy</span></button><button class="btn pri" id="ckPaste" disabled><span class="l">Paste into my score</span><span class="s">Paste</span></button><button class="btn" id="ckCopyX">Cancel</button><button class="btn" id="ckUndo" hidden><span class="l">Undo mark</span><span class="s">Undo</span></button><button class="btn pri" id="ckRe">Read again</button><button class="btn" id="ckClose" aria-label="Close"><span class="l">Close</span><span class="s">✕</span></button><button class="btn pri" id="ckSave" disabled>Keep my fixes</button></header>
   <div id="ckHint" hidden>Draw around the wrong notes, on your photo or on the app's score. Then tap <b>Read again</b>.</div>
   <div id="ckClip" hidden></div>
   <div class="ckb"><div id="ckPic"><div class="zm"><button class="btn" id="ckZout" aria-label="Smaller photo">−</button><button class="btn" id="ckZin" aria-label="Bigger photo">+</button></div><span class="cklab">Your photo</span><div class="pw"><img id="ckPicImg" alt="Your photo of the score"><canvas id="ckInkP" class="ink"></canvas></div></div><div id="ckScore"><div class="zm"><button class="btn" id="ckSZout" aria-label="Smaller score">−</button><button class="btn" id="ckSZin" aria-label="Bigger score">+</button></div><span class="cklab">What the app read</span><div class="pw"><div id="ckScoreIn"></div><canvas id="ckInkS" class="ink"></canvas></div></div></div>
@@ -3485,7 +3484,9 @@ $('ckClose').onclick = () => { $('ck').hidden = true; ckPen(false); };
 const ckInk = { strokes: [], cur: null };
 function ckPen(on){
   $('ck').classList.toggle('pen', !!on); $('ckPen').setAttribute('aria-pressed', !!on); $('ckHint').hidden = !on;
-  if (on) $('ckHint').innerHTML = 'Draw around the wrong notes, on your photo or on the app\'s score. Then tap <b>Read again</b>.';
+  const touch = matchMedia('(pointer:coarse)').matches; $('ck').classList.toggle('touch', touch); ckInk.corner = null;
+  if (on) $('ckHint').innerHTML = touch ? 'Drag a blue box with <b>one finger</b> around the wrong bars, on your photo or on the app\'s score. Scroll with <b>two fingers</b>. Then tap <b>Read again</b>.'
+    : 'Drag a blue box around the wrong bars, on your photo or on the app\'s score. Then tap <b>Read again</b>.';
   if (on){ ckEdit(null); ckSizeInk(); }
 }
 function ckSizeInk(){
@@ -3505,26 +3506,29 @@ function ckDrawInk(){
         g.save(); g.fillStyle = 'rgba(28,109,208,.12)'; g.fillRect(x, y, w, h); g.strokeStyle = '#1c6dd0'; g.setLineDash([g.lineWidth * 3, g.lineWidth * 2]); g.strokeRect(x, y, w, h); g.restore(); continue; }
       g.beginPath(); st.pts.forEach(([x, y], i) => i ? g.lineTo(x * cv.width, y * cv.height) : g.moveTo(x * cv.width, y * cv.height)); g.stroke(); }
   }
-  if (ckInk.corner){ const cv = $('ckInkP'), g = cv.getContext('2d'), [x, y] = ckInk.corner, r = Math.max(6, cv.width / 60); g.save(); g.strokeStyle = '#1c6dd0'; g.lineWidth = Math.max(3, cv.width / 200); g.beginPath(); g.moveTo(x * cv.width - r * 2, y * cv.height); g.lineTo(x * cv.width + r * 2, y * cv.height); g.moveTo(x * cv.width, y * cv.height - r * 2); g.lineTo(x * cv.width, y * cv.height + r * 2); g.stroke(); g.beginPath(); g.arc(x * cv.width, y * cv.height, r, 0, 7); g.stroke(); g.restore(); }
+  if (ckInk.corner){ const cv = ckInk.cornerSide === 's' ? $('ckInkS') : $('ckInkP'), g = cv.getContext('2d'), [x, y] = ckInk.corner, r = Math.max(6, cv.width / 60); g.save(); g.strokeStyle = '#1c6dd0'; g.lineWidth = Math.max(3, cv.width / 200); g.beginPath(); g.moveTo(x * cv.width - r * 2, y * cv.height); g.lineTo(x * cv.width + r * 2, y * cv.height); g.moveTo(x * cv.width, y * cv.height - r * 2); g.lineTo(x * cv.width, y * cv.height + r * 2); g.stroke(); g.beginPath(); g.arc(x * cv.width, y * cv.height, r, 0, 7); g.stroke(); g.restore(); }
   $('ckPaste').disabled = !ckInk.strokes.some(q => q.rect);
   $('ckUndo').hidden = !ckInk.strokes.length; $('ckRe').classList.toggle('ready', !!ckInk.strokes.length);
 }
 for (const [cv, side] of [['ckInkP', 'p'], ['ckInkS', 's']]){
   const el = $(cv), at = ev => { const r = el.getBoundingClientRect(); return [Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height))]; };
-  // (copying with a finger: a drag scrolls the photo, a tap sets a corner of the box; with a mouse or pen, drag the box)
-  let tapAt = null;
+  // one finger (or mouse) drags a blue box, like before; two fingers scroll the photo / score
+  const touches = new Map(); let pan = null;
+  const scroller = () => { for (let n = el.parentElement; n && n !== document.body; n = n.parentElement){ const o = getComputedStyle(n); if (/(auto|scroll)/.test(o.overflowY + o.overflowX) && (n.scrollHeight > n.clientHeight + 2 || n.scrollWidth > n.clientWidth + 2)) return n; } return document.scrollingElement; };
+  const mid = () => { const v = [...touches.values()]; return [(v[0][0] + v[1][0]) / 2, (v[0][1] + v[1][1]) / 2]; };
   el.addEventListener('pointerdown', ev => { if (!$('ck').classList.contains('pen')) return; if (ck && ck.copy && side !== 'p') return;
-    if (ck && ck.copy && ev.pointerType === 'touch'){ tapAt = [ev.clientX, ev.clientY, at(ev)]; return; }
-    ev.preventDefault(); el.setPointerCapture(ev.pointerId);
-    const a = at(ev); ckInk.cur = ck && ck.copy ? { side, rect: true, pts: [a, a.slice()] } : { side, pts: [a] }; ckDrawInk(); });
-  el.addEventListener('pointermove', ev => { if (!ckInk.cur) return; ev.preventDefault(); if (ckInk.cur.rect) ckInk.cur.pts[1] = at(ev); else ckInk.cur.pts.push(at(ev)); ckDrawInk(); });
-  el.addEventListener('pointerup', ev => { if (!tapAt) return; const t = tapAt; tapAt = null; if (Math.hypot(ev.clientX - t[0], ev.clientY - t[1]) > 12) return;
-    if (!ckInk.corner){ ckInk.corner = t[2]; ckInk.strokes = []; }
-    else { const c = { side, rect: true, pts: [ckInk.corner, t[2]] }; ckInk.corner = null; if (Math.abs(c.pts[1][0] - c.pts[0][0]) > 0.01 && Math.abs(c.pts[1][1] - c.pts[0][1]) > 0.005) ckInk.strokes = [c]; }
-    ckDrawInk(); });
-  el.addEventListener('pointercancel', () => { tapAt = null; });
+    ev.preventDefault(); try { el.setPointerCapture(ev.pointerId); } catch (e) {}
+    if (ev.pointerType === 'touch'){ touches.set(ev.pointerId, [ev.clientX, ev.clientY]);
+      if (touches.size >= 2){ ckInk.cur = null; pan = { box: scroller(), at: mid() }; ckDrawInk(); return; } }
+    const a = at(ev); ckInk.cur = { side, rect: true, pts: [a, a.slice()] }; ckDrawInk(); });
+  el.addEventListener('pointermove', ev => {
+    if (touches.has(ev.pointerId)) touches.set(ev.pointerId, [ev.clientX, ev.clientY]);
+    if (pan && touches.size >= 2){ ev.preventDefault(); const m = mid(); pan.box.scrollBy(pan.at[0] - m[0], pan.at[1] - m[1]); pan.at = m; return; }
+    if (!ckInk.cur) return; ev.preventDefault(); if (ckInk.cur.rect) ckInk.cur.pts[1] = at(ev); else ckInk.cur.pts.push(at(ev)); ckDrawInk(); });
+  const lift = ev => { touches.delete(ev.pointerId); if (touches.size < 2) pan = null; };
+  el.addEventListener('pointerup', lift); el.addEventListener('pointercancel', lift);
   const end = () => { if (!ckInk.cur) return; const c = ckInk.cur; ckInk.cur = null;
-    if (c.rect){ if (Math.abs(c.pts[1][0] - c.pts[0][0]) > 0.01 && Math.abs(c.pts[1][1] - c.pts[0][1]) > 0.005) ckInk.strokes = [c]; }      // one box at a time: a new box replaces the last
+    if (c.rect){ if (Math.abs(c.pts[1][0] - c.pts[0][0]) > 0.01 && Math.abs(c.pts[1][1] - c.pts[0][1]) > 0.005){ if (ck && ck.copy) ckInk.strokes = [c]; else ckInk.strokes.push(c); } }      // copying: one box at a time; marking: as many boxes as needed
     else if (c.pts.length) ckInk.strokes.push(c);
     ckDrawInk(); };
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
@@ -3547,7 +3551,7 @@ function ckMarks(){
 $('ckRe').onclick = async () => {
   if (!ck) return;
   if (!ck.e.fromPhoto){ $('ckNote').textContent = 'Read again works for scores opened from a photo.'; return; }
-  if (!ckInk.strokes.length){ ckPen(true); $('ckHint').innerHTML = 'First draw around the wrong bars (on your photo or on the app\'s score), then tap <b>Read again</b>.'; return; }
+  if (!ckInk.strokes.length){ ckPen(true); return; }
   const id = ck.id, e = ck.e, pic = await vdb.get('pic-' + id).catch(() => null);
   if (!pic){ $('ckNote').textContent = 'The photo of this score is not kept on this device, so it cannot be read again. Tap the wrong notes to fix them.'; return; }
   const marks = ckMarks(); ckPen(false);
@@ -3605,7 +3609,7 @@ function ckCopyMode(on){
   ck.copy = !!on; $('ck').classList.toggle('copy', !!on); ckInk.strokes = []; ckInk.cur = null; ckInk.corner = null;
   const touch = matchMedia('(pointer:coarse)').matches; $('ck').classList.toggle('touch', touch);
   if (on){ ckEdit(null); $('ck').classList.add('pen'); $('ckHint').hidden = false; $('ckClip').hidden = true;
-    $('ckHint').innerHTML = touch ? '<b>Copy:</b> scroll your photo to the bars, <b>tap one corner</b> of what to copy, then <b>the opposite corner</b> (a beat, a bar, a line or the page). Then tap <b>Paste</b>.'
+    $('ckHint').innerHTML = touch ? '<b>Copy from original.</b> Drag a box with <b>one finger</b> on <b>your photo</b> around what the app should play: one beat, one bar, a line or the page. Scroll with <b>two fingers</b>. Then tap <b>Paste</b>.'
       : '<b>Copy from original.</b> Drag a box on <b>your photo</b> around what the app should play: one beat, one bar, a whole line or the whole page. Then tap <b>Paste into my score</b>.'; ckSizeInk(); }
   else { $('ck').classList.remove('pen'); $('ckHint').hidden = true; ckDrawInk(); }
 }
