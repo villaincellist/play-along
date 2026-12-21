@@ -1098,10 +1098,10 @@ function srMerge(pages){
 }
 function spreadCut(bmp){
   // an open book: the x of the gutter between two pages that both hold staff lines, or 0
-  const w = 400, h = Math.max(1, Math.round(bmp.height * w / bmp.width)), c = document.createElement('canvas'); c.width = w; c.height = h;
-  const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(bmp, 0, 0, w, h);
-  const px = g.getImageData(0, 0, w, h).data, colDark = new Float32Array(w), rowLong = (x0, x1) => { let n = 0;
-    for (let y = 0; y < h; y++){ let run = 0, best = 0; for (let x = x0; x < x1; x++){ const i = 4 * (y * w + x); if (px[i] * 0.3 + px[i+1] * 0.59 + px[i+2] * 0.11 < 215){ run++; best = Math.max(best, run); } else run = 0; } if (best > (x1 - x0) * 0.6) n++; } return n; };
+  const sm = lumaSmall(bmp, 400), w = sm.w, h = sm.h, px = new Uint8ClampedArray(w * h * 4), dk = lumaSmall(bmp, 400, true).L;   // (thin staff lines vanish in an average: look for them in the darkest pixel of each box)
+  for (let i = 0; i < w * h; i++) px[4*i] = px[4*i+1] = px[4*i+2] = Math.round(sm.L[i]);
+  const _px = 0, colDark = new Float32Array(w), rowLong = (x0, x1) => { let n = 0;
+    for (let y = 0; y < h; y++){ let run = 0, best = 0; for (let x = x0; x < x1; x++){ if (dk[y * w + x] < 215){ run++; best = Math.max(best, run); } else run = 0; } if (best > (x1 - x0) * 0.6) n++; } return n; };
   for (let x = 0; x < w; x++){ let n = 0; for (let y = 0; y < h; y++){ const i = 4 * (y * w + x); if (px[i] * 0.3 + px[i+1] * 0.59 + px[i+2] * 0.11 < 215) n++; } colDark[x] = n / h; }
   let best = null;
   for (let x = Math.round(w * 0.35); x < w * 0.65; x++){ if (colDark[x] > 0.004) continue; let e = x; while (e + 1 < w * 0.65 && colDark[e + 1] <= 0.004) e++; if (!best || e - x > best.b - best.a) best = { a: x, b: e }; x = e; }
@@ -1195,15 +1195,30 @@ async function loadBitmap(f){
   try { return await createImageBitmap(f); } catch(e){
     const u = URL.createObjectURL(f); try { const im = new Image(); im.src = u; await im.decode(); return im; } finally { setTimeout(() => URL.revokeObjectURL(u), 1000); } }
 }
+// the picture's grey levels at a smaller size, worked out here in plain arithmetic (box averaging), never by the browser's own
+// resampling: Chrome, Edge and Safari shrink a picture a little differently, and once that tilted a level page by 0.06 degrees
+// on one laptop, which lost the key signature and the bass clef of a small score
+function lumaSmall(bmp, maxW, darkest){
+  const w0 = bmp.width, h0 = bmp.height;
+  let L0 = bmp.__L0;
+  if (!L0){ const c0 = document.createElement('canvas'); c0.width = w0; c0.height = h0;
+    const g0 = c0.getContext('2d', { willReadFrequently: true }); g0.fillStyle = '#fff'; g0.fillRect(0, 0, w0, h0); g0.drawImage(bmp, 0, 0);
+    const p0 = g0.getImageData(0, 0, w0, h0).data; L0 = new Float32Array(w0 * h0);
+    for (let i = 0; i < w0 * h0; i++) L0[i] = (p0[4*i] * 299 + p0[4*i+1] * 587 + p0[4*i+2] * 114) / 1000;
+    try { bmp.__L0 = L0; } catch(e){} }
+  const w = Math.max(1, Math.min(maxW, w0)), f = w0 / w, h = Math.max(1, Math.round(h0 / f)), L = new Float32Array(w * h);
+  for (let y = 0; y < h; y++){ const ya = Math.min(h0 - 1, Math.floor(y * f)), yb = Math.min(h0, Math.max(ya + 1, Math.floor((y + 1) * f)));
+    for (let x = 0; x < w; x++){ const xa = Math.floor(x * f), xb = Math.min(w0, Math.max(xa + 1, Math.floor((x + 1) * f))); let sum = 0, n = 0;
+      let mn = 255; for (let yy = ya; yy < yb; yy++) for (let xx = xa; xx < xb; xx++){ const v = L0[yy * w0 + xx]; sum += v; n++; if (v < mn) mn = v; }
+      L[y * w + x] = darkest ? mn : n ? sum / n : 255; } }
+  return { w, h, L };
+}
 function deskew(bmp){
   // phone photos are never quite level: find the turn that lines the staff lines up best with the rows, and turn it back
-  const w = Math.min(1000, bmp.width), sc = w / bmp.width, h = Math.max(1, Math.round(bmp.height * sc));
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(bmp, 0, 0, w, h);
-  const px = g.getImageData(0, 0, w, h).data; let sum = 0;
-  for (let i = 0; i < w * h; i++) sum += px[4*i] * 0.3 + px[4*i+1] * 0.59 + px[4*i+2] * 0.11;
+  const { w, h, L: px } = lumaSmall(bmp, 1000); let sum = 0;
+  for (let i = 0; i < w * h; i++) sum += px[i];
   const thr = Math.min(200, sum / (w * h) * 0.85), xs = [], ys = [];
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const i = 4 * (y * w + x); if (px[i] * 0.3 + px[i+1] * 0.59 + px[i+2] * 0.11 < thr){ xs.push(x - w / 2); ys.push(y); } }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ if (px[y * w + x] < thr){ xs.push(x - w / 2); ys.push(y); } }
   if (xs.length < 500) return bmp;
   const score = deg => { const tn = Math.tan(deg * Math.PI / 180), hist = new Float32Array(h + w); let s2 = 0;
     for (let i = 0; i < xs.length; i++){ const r = Math.round(ys[i] - xs[i] * tn) + (w >> 1); if (r >= 0 && r < hist.length) hist[r]++; }
@@ -1218,10 +1233,10 @@ function deskew(bmp){
 }
 function unspread(bmp){
   // a photo of two pages side by side (an open book): put the right page under the left one, so the lines read in order
-  const w = 400, h = Math.max(1, Math.round(bmp.height * w / bmp.width)), c = document.createElement('canvas'); c.width = w; c.height = h;
-  const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(bmp, 0, 0, w, h);
-  const px = g.getImageData(0, 0, w, h).data, colDark = new Float32Array(w), rowLong = (x0, x1) => { let n = 0;
-    for (let y = 0; y < h; y++){ let run = 0, best = 0; for (let x = x0; x < x1; x++){ const i = 4 * (y * w + x); if (px[i] * 0.3 + px[i+1] * 0.59 + px[i+2] * 0.11 < 215){ run++; best = Math.max(best, run); } else run = 0; } if (best > (x1 - x0) * 0.6) n++; } return n; };
+  const sm = lumaSmall(bmp, 400), w = sm.w, h = sm.h, px = new Uint8ClampedArray(w * h * 4), dk = lumaSmall(bmp, 400, true).L;   // (thin staff lines vanish in an average: look for them in the darkest pixel of each box)
+  for (let i = 0; i < w * h; i++) px[4*i] = px[4*i+1] = px[4*i+2] = Math.round(sm.L[i]);
+  const _px = 0, colDark = new Float32Array(w), rowLong = (x0, x1) => { let n = 0;
+    for (let y = 0; y < h; y++){ let run = 0, best = 0; for (let x = x0; x < x1; x++){ if (dk[y * w + x] < 215){ run++; best = Math.max(best, run); } else run = 0; } if (best > (x1 - x0) * 0.6) n++; } return n; };
   for (let x = 0; x < w; x++){ let n = 0; for (let y = 0; y < h; y++){ const i = 4 * (y * w + x); if (px[i] * 0.3 + px[i+1] * 0.59 + px[i+2] * 0.11 < 215) n++; } colDark[x] = n / h; }
   let best = null;
   for (let x = Math.round(w * 0.35); x < w * 0.65; x++){ if (colDark[x] > 0.004) continue; let e = x; while (e + 1 < w * 0.65 && colDark[e + 1] <= 0.004) e++; if (!best || e - x > best.b - best.a) best = { a: x, b: e }; x = e; }
@@ -1682,6 +1697,8 @@ function findHeads1(m, st, second){
   // fill closed holes (hollow half and whole note heads); a second pass with the ink thickened by one pixel
   // closes hollow heads whose thin sides broke up in the photo (only small, head-shaped holes there)
   const f = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) f[i] = a[i];
+  const lineYs = [0, 1, 2, 3, 4].map(i => st.top + i * s - y0);
+  const spaceGap = (mny, mxy) => mxy - mny + 1 >= s * 0.6 && lineYs.some(ly => Math.abs(mny - 1 - ly) <= Math.max(2.5, s * 0.2) && lineYs.some(l2 => Math.abs(mxy + 1 - l2) <= Math.max(2.5, s * 0.2) && l2 - ly > s * 0.8));
   const fillHoles = (ink, maxArea, maxW, maxH, minArea, rim, oval) => {
     const seen = new Uint8Array(w * h), q = [];
     const push = i => { if (!ink[i] && !seen[i]){ seen[i] = 1; q.push(i); } };
@@ -1692,6 +1709,11 @@ function findHeads1(m, st, second){
       const comp = [i], st3 = [i]; hl[i] = 1;
       while (st3.length){ const j = st3.pop(), x = j % w; for (const k of [j-1, j+1, j-w, j+w]) if (k >= 0 && k < w*h && !ink[k] && !seen[k] && !hl[k] && Math.abs((k % w) - x) <= 1){ hl[k] = 1; st3.push(k); comp.push(k); } }
       let mnx = 1e9, mxx = -1, mny = 1e9, mxy = -1; for (const j of comp){ const x = j % w, y = (j / w) | 0; if (x < mnx) mnx = x; if (x > mxx) mxx = x; if (y < mny) mny = y; if (y > mxy) mxy = y; }
+      // (white filling a whole space from one staff line to the next, between a beam's end and the next head, is no hole in a head)
+      if (spaceGap(mny, mxy)){
+        // (a head's hole is round: narrow at its top and bottom rows; the gap under a beam is as wide at its top as in its middle)
+        const rw = y => comp.reduce((n, j) => n + (((j / w) | 0) === y ? 1 : 0), 0), mid = rw(Math.round((mny + mxy) / 2));
+        if (Math.min(rw(mny + 1), rw(mxy - 1)) >= mid * 0.8) continue; }
       if (comp.length < maxArea && comp.length >= minArea && mxx - mnx < maxW && mxy - mny < maxH && (!oval || (comp.length >= (mxx - mnx + 1) * (mxy - mny + 1) * 0.45 && mxy - mny + 1 >= s * (oval === true ? 0.2 : oval)))) for (const j of comp){ f[j] = 1; if (rim){ f[j-1] = f[j+1] = f[j-w] = f[j+w] = 1; } } }
   };
   fillHoles(a, s * s * 0.6, s * 1.2, s * 0.75, 0, false);
@@ -1740,6 +1762,8 @@ function findHeads1(m, st, second){
       while (q.length){ const j = q.pop(), jx = j % w, jy = (j / w) | 0; pp.minx = Math.min(pp.minx, jx); pp.maxx = Math.max(pp.maxx, jx); pp.miny = Math.min(pp.miny, jy); pp.maxy = Math.max(pp.maxy, jy);
         for (const k of [j - 1, j + 1, j - w, j + w]) if (k >= 0 && k < w * h && !seen.has(k) && lab[k] === bi + 1 && DD(k) >= deep && Math.abs((k % w) - jx) <= 1){ seen.add(k); q.push(k); } }
       parts.push(pp); }
+    // (a core one pixel wide is the thick joint of a sign's stroke and crossbar, such as a natural squeezed against the head: not a head)
+    if (parts.some(pp => pp.maxx - pp.minx >= 1)) for (let pi = parts.length - 1; pi >= 0; pi--) if (parts[pi].maxx === parts[pi].minx) parts.splice(pi, 1);
     // two heads a second apart, side by side and touching (a chord on a ledger line): one wide core, split it down the middle
     for (let pi = parts.length - 1; pi >= 0; pi--){ const pp = parts[pi], pw = pp.maxx - pp.minx + 1;
       if (pw > s * 1.3 && pw <= s * 2.6 && pp.maxy - pp.miny + 1 < s * 0.9){ const mid = Math.round((pp.minx + pp.maxx) / 2);
@@ -1772,7 +1796,13 @@ function findHeads1(m, st, second){
       while (q.length && !open){ const j = q.pop(), x = j % w, y = (j / w) | 0; for (const k of [j - 1, j + 1, j - w, j + w]){ const kx = k % w, ky = (k / w) | 0; if (seen.has(k) || a[k]) continue; if (Math.abs(kx - cx) > R || Math.abs(ky - cy) > R){ open = true; break; } seen.add(k); q.push(k); } }
       if (!open && seen.size >= 4) return true; }
     return false; };
-  return heads.filter(b => b.n >= med * 0.4 && b.n <= med * 3 && !(b.hollow && b.w < s * 0.5) && !(b.h > s * 0.95 && !closedHole(b)) && !(b.w > s * 1.3 && !closedHole(b)) && !(!b.hollow && b.w < s * 0.6 && b.h > s * 0.8) && !(!b.hollow && b.h < s * 0.42 && b.w > b.h * 2.2)).sort((p, q2) => p.x - q2.x);   // (a flat sliver is a short beam, not a head)
+  // a "head" inside a band of beams that fills the spaces of a small picture: across its middle the ink runs on far to both sides
+  const inBand = b => { if (b.hollow) return false; const cx = Math.round(b.x - x0), cy = Math.round(b.y - y0);
+    let long = 0;
+    for (const dy of [-0.3, -0.15, 0, 0.15, 0.3].map(f => Math.round(s * f))){ const yy = cy + dy; if (yy < 0 || yy >= h || lineYs.some(ly => Math.abs(yy - ly) <= Math.max(2, s * 0.15))) continue;
+      if (!a[yy * w + cx]) continue; let l = cx, r = cx; while (l > 0 && a[yy * w + l - 1]) l--; while (r < w - 1 && a[yy * w + r + 1]) r++; if (r - l + 1 > s * 3.2) long++; }
+    return long >= 4; };   // (a ledger line is thin: it crosses only a row or two of these)
+  return heads.filter(b => !inBand(b) && b.n >= med * 0.4 && b.n <= med * 3 && !(b.hollow && b.w < s * 0.5) && !(b.h > s * 1.0 && !closedHole(b)) && !(b.w > s * 1.3 && !closedHole(b)) && !(!b.hollow && b.w < s * 0.6 && b.h > s * 0.8) && !(!b.hollow && b.h < s * 0.42 && b.w > b.h * 2.2)).sort((p, q2) => p.x - q2.x);   // (a flat sliver is a short beam, not a head)
 }
 function headBeats(m, st, hd){
   // the printed length of a note from its head, stem, flags or beams and dot (quarter-note beats); null when unclear
@@ -1798,16 +1828,18 @@ function headBeats(m, st, hd){
     const tipY = hd.y + dir * st0.len, span = Math.min(s * 2.6, st0.len - s * 1.0);
     let bands = 0;
     for (const side of [1, -1]){
-      const cx = st0.sx + side * s * 0.45; let n = 0, run = 0, lastK = null;
+      const cx = st0.sx + side * s * 0.45; let n = 0, run = 0, lastK = null, merged = false;
       // (a run much longer than a beam is thick is an upright stroke beside the stem, such as the next note's flat: not a band)
       // (two beams with a staff line filling the gap between them make one long run: count the beams it holds, about 0.75 space each)
       // (beams run on sideways to the next note; a single flag, even a long curly one with a staff line through it, stops within about a space)
       const wide = (a, b) => { const wx = Math.round(st0.sx + side * s * 1.6); for (let y = Math.round(Math.min(a, b)); y <= Math.max(a, b); y++) if (![0, 1, 2, 3, 4].some(i => Math.abs(y - st.top - i * s) <= 1.5) && D(wx, y)) return true; return false; };
       const lineIn = (a, b) => [0, 1, 2, 3, 4].some(i => { const ly = st.top + i * s; return ly > Math.min(a, b) + 1 && ly < Math.max(a, b) - 1; });
       // (beams and flags lie close together: a mark far past the last band, such as another note's head, is not one)
-      const cnt = (k) => { if (run >= s * 0.28 && (run <= s * 0.95 || !n) && (lastK == null || k - run - lastK <= s * 0.9)){ lastK = k; const y1 = tipY - dir * (k - 1), y0 = tipY - dir * (k - run); n += run > s * 1.25 && run <= s * 2.6 && lineIn(y0, y1) && wide(y0, y1) ? Math.max(1, Math.round((run + s * 0.25) / (s * 0.78))) : 1; } };
+      // (after two beams merged into one run, another band must follow just as close: a sign further on, such as a natural, is not a beam)
+      const cnt = (k) => { if (run >= s * 0.28 && (run <= s * 0.95 || !n) && (lastK == null || k - run - lastK <= s * (merged ? 0.3 : 0.9))){ lastK = k; const y1 = tipY - dir * (k - 1), y0 = tipY - dir * (k - run); const two = run > s * 1.1 && run <= s * 2.6 && (lineIn(y0, y1) || run > s * 1.15) && wide(y0, y1); if (two) merged = true; n += two ? Math.max(1, Math.round((run + s * 0.25) / (s * 0.78))) : 1; } };
       for (let k = 0; k <= span; k++){ const y = tipY - dir * k; if (D(cx, y) || D(cx + side, y)) run++; else { cnt(k); run = 0; } }
       cnt(span + 1);
+      if (window.__dbgBands) window.__dbgBands.push({ x: hd.x | 0, side, n, tipY: tipY | 0, span: span | 0, sx: st0.sx | 0 });
       bands = Math.max(bands, n);
     }
     return bands;
@@ -1927,7 +1959,11 @@ function headBeats(m, st, hd){
   }
   // a thin upright stroke beside the head (a flag's tail, a stem) is no dot
   const tallNear = dotBlobs().some(b => b.x0 < hd.x + s * 1.7 && b.bh > s * 0.7 && b.bw <= s * 0.5);
-  if (dot >= s * s * 0.06 && dot <= s * s * 0.45 && other < s * 0.5 && !tallNear && dotKind() !== 'flag'){ beats *= ndots >= 2 ? 1.75 : 1.5; hd.dotEnd = dotEnd || hd.x + s * 1.7; }
+  // (the edge of the next note's head, a little higher or lower and close by in a small picture, is no dot either)
+  // (a round dot of its own beside the head, at the head's height, is still a dot)
+  const ownDot = dotBlobs().some(b => b.x0 >= hd.x + s * 0.9 && b.bw >= s * 0.4 && b.bw <= s * 0.9 && b.bh <= s * 0.7 && Math.abs((b.y0 + b.y1) / 2 - hd.y) < s * 0.4 && b.n >= s * s * 0.15);
+  const bigNear = !ownDot && dotBlobs().some(b => b.x0 < hd.x + s * 1.7 && Math.abs((b.y0 + b.y1) / 2 - hd.y) < s * 0.8 && b.n > s * s * 0.45 && b.bw >= s * 0.8);
+  if (dot >= s * s * 0.06 && dot <= s * s * 0.45 && other < s * 0.5 && !tallNear && !bigNear && dotKind() !== 'flag'){ beats *= ndots >= 2 ? 1.75 : 1.5; hd.dotEnd = dotEnd || hd.x + s * 1.7; }
   else if (ndots && (roundDot || dotKind() !== 'flag')){ beats *= ndots >= 2 ? 1.75 : 1.5; hd.dotEnd = dotEnd; }     // (hand-written fonts set the dot further out)
   return beats;
 }
@@ -2075,7 +2111,7 @@ function pageAcc(m, st, h, heads, xa){
         !others.some(o => (o.stemX != null && o.d != null && Math.abs(o.stemX - x) < s * 0.3 || Math.abs(o.x - x) < s * (o.stemX != null && o.d != null ? 0.8 : 1.0)) && (Math.abs(o.y - best.a) < s * 0.7 || Math.abs(o.y - best.b) < s * 0.7))) cols.push({ x, a: best.a, b: best.b });
   }
   const strokes = []; for (const c of cols){ const g = strokes[strokes.length - 1]; if (g && c.x - g.x1 <= 1){ g.x1 = c.x; g.a = Math.min(g.a, c.a); g.b = Math.max(g.b, c.b); g.n++; } else strokes.push({ x0: c.x, x1: c.x, a: c.a, b: c.b, n: 1 }); }
-  const ok = strokes.filter(g => g.n <= s * 0.35);                  // upright strokes are thin
+  const ok = strokes.filter(g => g.n <= s * 0.4);                   // upright strokes are thin
   if (!ok.length){
     // a bold sign pressed against a bracket makes one dark mass: its top still shows a sharp's two prongs
     const g = strokes.filter(g => g.n > s * 0.35).pop(); if (!g) return null;
@@ -2095,7 +2131,7 @@ function pageAcc(m, st, h, heads, xa){
     // two strokes joined by crossbars: a sharp (strokes side by side) or a natural (left one higher, right one lower)
     let bars = 0, run = 0; for (let y = Math.min(L.a, R.a); y <= Math.max(L.b, R.b); y++){ let n = 0, c = 0; for (let x = L.x1 + 1; x < R.x0; x++){ c++; if (D(x, y)) n++; } if (c && n >= c * 0.7) run++; else { if (run) bars++; run = 0; } } if (run) bars++;
     if (bars >= 2){
-      if (L.a < R.a - s * 0.3 && R.b > L.b + s * 0.3 && (L.a < R.a - s * 0.45 || R.b > L.b + s * 0.45)) return 'n';   // (a sharp's right stroke sits as high or higher)
+      if (L.a < R.a - s * 0.3 && R.b > L.b + s * 0.3 && (L.a < R.a - s * 0.45 || R.b > L.b + s * 0.45 || (R.a - L.a) + (R.b - L.b) >= s * 0.8)) return 'n';   // (a sharp's right stroke sits as high or higher)
       if (Math.abs(L.a - R.a) < s * 0.9 && Math.abs(L.b - R.b) < s * 0.6 && L.a < h.y - s * 0.5 && L.b > h.y + s * 0.5) return '#';
     }
     // no crossbars: the right "stroke" may be the round side of a flat's belly (hand-written style); the tall left one is the flat's stem
